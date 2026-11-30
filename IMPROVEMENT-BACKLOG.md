@@ -15,6 +15,12 @@
 
 ## 提案中
 
+- **B-095: xAI / Grok Release Notes の URL を 301 の転送先 `https://docs.grok.com/developers/release-notes` に改め、転送先ホストの許可ドメイン追加を要請する**（起票 2026-12-01 / 最終確認 2026-12-01 / 回数 1）
+  - 対象: `.claude/rules/sites/daily-sources.md`「高優先」の **xAI / Grok Release Notes** 項の URL 欄と備考
+  - 変更内容: ① URL を `https://docs.grok.com/developers/release-notes` に改め、旧 `docs.x.ai/developers/release-notes` は「301 で転送（2026-12-01〜）」と備考に残す ② 転送先ホスト `docs.grok.com` をクラウド環境の許可ドメインに追加するよう kit に依頼する ③ 許可されるまでの取得方法は WebSearch（`xAI Grok API release notes <月> 2026`）にする
+  - 根拠: 2026-12-01 実測。WebFetch が `docs.x.ai/developers/release-notes` で **301 Moved Permanently** → `https://docs.grok.com/developers/release-notes` を返した。`curl` でも 301（`.md` 版も `docs.grok.com/developers/release-notes.md` へ 301）。転送先は WebFetch が `getaddrinfo ENOTFOUND`、`curl` が 000 でゲートウェイ拒否。10-19〜11-30 は `docs.x.ai` で毎日本文を取れていた（B-084）
+  - 制約: `fetch-flow.md`「恒久リダイレクト」節の扱いで、URL の陳腐化と転送先の到達性は別行に記録する（到達性は「既知の取得障害」の 2026-12-01 行）。同日、Cursor が製品名を Grok Build に改めたと告知しており（`forum.cursor.com/t/cursor-is-now-grok-build/179623`）、`cursor.com` 側の URL も移る可能性がある。そちらは実際に転送を検出してから扱う
+
 - **B-094: changelog の件数は、`[VSCode]` や `Remote Control:` などの接頭辞・領域ラベル付きの行も含めて数え、ドキュメントページに件数があればそれに合わせ、食い違うときは件数を書かない**（起票 2026-11-23 / 最終確認 2026-11-23 / 回数 1）
   - 対象: `.claude/rules/preferences/output-style.md`「フォーマット」節（件数の数え方を新設）
   - 変更内容: changelog / release notes の「N件」は、行頭が `Fixed` / `Added` などで始まる行だけでなく、`[VSCode]` のような括弧付き接頭辞や `Remote Control:` のような領域ラベルのあとに続く行も含めて数える。公式ドキュメントの changelog ページが件数（例: "233 bug fixes"）を示していればそれに合わせる。CHANGELOG を数え直した数とドキュメントの件数が食い違うときは、件数を書かない
@@ -57,7 +63,7 @@
   - 再確認（2026-11-17）: `www.onorca.dev/changelog` は `curl` で引き続き 307 → `https://orca.dev/changelog?__orca_moved=1&`。`v1.4.261`（11/16）の見出しは GitHub の個別リリースページ（WebFetch）で取った
   - 再確認（2026-11-23・月曜の測り直し）: `www.onorca.dev/changelog` は `curl` で引き続き **307**（→ `https://orca.dev/changelog?__orca_moved=1&`）。301 / 308 には変わっていない。転送先 `orca.dev` は `curl` 000 でゲートウェイ拒否のまま
 
-- **B-088: Gemini API Changelog の URL を `aistudio.google.com/docs/changelog` へ差し替え、転送先ホストの許可ドメイン追加を要請する**（起票 2026-11-04 / 最終確認 2026-11-30 / 回数 27）
+- **B-088: Gemini API Changelog の URL を `aistudio.google.com/docs/changelog` へ差し替え、転送先ホストの許可ドメイン追加を要請する**（起票 2026-11-04 / 最終確認 2026-12-01 / 回数 28）
   - 対象: `.claude/rules/sites/daily-sources.md`「最優先」の **Gemini API Changelog** 項の URL 欄（本体・`.md.txt`・料金の3本）と備考
   - 変更内容: ① URL を `https://aistudio.google.com/docs/changelog`、本文版を `https://aistudio.google.com/docs/changelog.md.txt` に差し替える（料金ページも同じ転送を受けるかは未測定なので、到達回復後に測る） ② 備考の「`ai.google.dev` が唯一到達できる Google 一次」を「2026-11-04 に `aistudio.google.com` へ 301 で移設。転送先はゲートウェイ拒否」に改める ③ 許可ドメインの要請リストに `aistudio.google.com` を加える
   - 根拠: 2026-11-04 実測。`curl` で `ai.google.dev/gemini-api/docs/changelog` と `.md.txt` がともに **301** → `aistudio.google.com/docs/...`。転送先は `curl` exit 56（CONNECT tunnel failed, response 403）、WebFetch は ENOTFOUND でゲートウェイ拒否。11-03 までは `.md.txt` で本文を取れていた。二次（alphasignal）は「Gemini API の docs を AI Studio に組み込んだ（first preview）」と報じている
@@ -116,6 +122,10 @@
 
 ## 既知の取得障害
 
+- → **2026-12-01: 新規の取得障害 1件・復旧 0件**（最終確認 2026-12-01）。火曜のため週次復旧チェックの対象日ではない（次回 12-07）。
+  - `docs.grok.com`: ゲートウェイ拒否（WebFetch ENOTFOUND・`curl` 000・初出 2026-12-01 / 最終確認 2026-12-01）→ 回避策: WebSearch（xAI の release notes。URL の陳腐化は B-095 で別に扱う）
+  - `aistudio.google.com`: ゲートウェイ拒否継続（B-088・最終確認 2026-12-01）→ 回避策: WebSearch（10/27 より新しい項目は見つからない）
+  - GitHub の `releases.atom`（copilot-cli / codex / orca）は 12-01 も `curl` で 403（JSON 応答）。WebFetch の releases ページは本文を取れたので障害として記録しない（B-021）
 - → **2026-11-30: 週次復旧チェック（月曜）を実施。復旧 0件・新規の取得障害 0件・分類の変化 0件**（最終確認 2026-11-30）。WebFetch を先に当て、失敗したホストだけ `curl` で切り分けた。
   - **ゲートウェイ拒否が継続（WebFetch ENOTFOUND・`curl` 000・最終確認 2026-11-30）**: `aistudio.google.com`（B-088。`ai.google.dev/gemini-api/docs/changelog` は 301 のまま）/ `orca.dev`（`www.onorca.dev/changelog` は 307 のまま）/ `feeds.feedburner.com` / `modelcontextprotocol.io` / `claude.dev` / `www.geekwire.com` → 回避策: 従来どおり（Gemini API は WebSearch で 10/27 より新しい項目は見つからない）
   - `x.ai`: オリジン403継続（WebFetch 403・`curl` HTTP 403・最終確認 2026-11-30）→ 回避策: `docs.x.ai/developers/release-notes`
