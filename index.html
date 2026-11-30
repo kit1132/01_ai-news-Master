@@ -1623,10 +1623,15 @@
           if (target === slug) {
             for (const item of catSplitItems(body)) pieces.push(item);
           } else if (target === '*') {
-            // 複合見出し: 項目の語で振り分ける。語が1つも無い項目は見出しのカテゴリへ戻す
+            // 複合見出し: 項目の語で振り分ける。語が1つも無い項目は見出しのカテゴリへ戻す。
+            // 語の勝ちが見出しと重ならないときも見出しへ戻す。A2A 1語で Studio の実行上限が
+            // MCP に抜け、Studio から消えるのを防ぐ（見出しスラッグが空のダンプ見出しは対象外）。
             const headSlugs = catHeadingSlugs(title);
             for (const item of catSplitItems(body)) {
-              const slugs = catHasKeyword(item) ? catClassifySlugs(item, headSlugs) : headSlugs;
+              let slugs = catHasKeyword(item) ? catClassifySlugs(item, headSlugs) : headSlugs;
+              if (headSlugs.length && slugs.length && !slugs.some((s) => headSlugs.includes(s))) {
+                slugs = headSlugs;
+              }
               if (slugs.includes(slug)) pieces.push(item);
             }
           } else if (target && /その他/.test(title)) {
