@@ -15,7 +15,13 @@
 
 ## 提案中
 
-- **B-095: xAI / Grok Release Notes の URL を 301 の転送先 `https://docs.grok.com/developers/release-notes` に改め、転送先ホストの許可ドメイン追加を要請する**（起票 2026-12-01 / 最終確認 2026-12-01 / 回数 1）
+- **B-096: GitHub Copilot Changelog の URL を 301 の転送先 `https://blog.github.com/changelog/?label=copilot` に改め、転送先ホストの許可ドメイン追加を要請する**（起票 2026-12-02 / 最終確認 2026-12-02 / 回数 1）
+  - 対象: `.claude/rules/sites/daily-sources.md`「高優先」の **GitHub Copilot Changelog（github.blog）** 項の URL 欄・取得方法欄・備考
+  - 変更内容: ① URL（Copilot ラベル）を `https://blog.github.com/changelog/?label=copilot`、URL（全体）を `https://blog.github.com/changelog/` に改め、旧 `github.blog/changelog/label/copilot/` は「301 で転送（2026-12-02〜）」と備考に残す ② 転送先ホスト `blog.github.com` をクラウド環境の許可ドメインに追加するよう kit に依頼する ③ 許可されるまでは WebSearch（`GitHub Copilot changelog <月> 2026`）と Copilot CLI の releases（`github.com`）で補う。weekly releases のまとめエントリ（B-052）は代替が無いことを備考に書く
+  - 根拠: 2026-12-02 実測。WebFetch が `github.blog/changelog/label/copilot/` で **301 Moved Permanently** → `https://blog.github.com/changelog/?label=copilot` を返し、`curl` でも 301。転送先は WebFetch `getaddrinfo ENOTFOUND`・`curl` exit 56（CONNECT tunnel failed, response 403）でゲートウェイ拒否。12-01 までは `github.blog` で毎日本文を取れていた（最上位 11/25 Copilot code review billing）。WebSearch では 12月のエントリは見つからなかった
+  - 制約: `fetch-flow.md`「恒久リダイレクト」節の扱いで、URL の陳腐化と転送先の到達性は別行に記録する（到達性は「既知の取得障害」の 2026-12-02 行）。`github.blog` の個別記事 URL（`/changelog/2026-..`）も同じ転送を受けるかは未測定
+
+- **B-095: xAI / Grok Release Notes の URL を 301 の転送先 `https://docs.grok.com/developers/release-notes` に改め、転送先ホストの許可ドメイン追加を要請する**（起票 2026-12-01 / 最終確認 2026-12-02 / 回数 2）
   - 対象: `.claude/rules/sites/daily-sources.md`「高優先」の **xAI / Grok Release Notes** 項の URL 欄と備考
   - 変更内容: ① URL を `https://docs.grok.com/developers/release-notes` に改め、旧 `docs.x.ai/developers/release-notes` は「301 で転送（2026-12-01〜）」と備考に残す ② 転送先ホスト `docs.grok.com` をクラウド環境の許可ドメインに追加するよう kit に依頼する ③ 許可されるまでの取得方法は WebSearch（`xAI Grok API release notes <月> 2026`）にする
   - 根拠: 2026-12-01 実測。WebFetch が `docs.x.ai/developers/release-notes` で **301 Moved Permanently** → `https://docs.grok.com/developers/release-notes` を返した。`curl` でも 301（`.md` 版も `docs.grok.com/developers/release-notes.md` へ 301）。転送先は WebFetch が `getaddrinfo ENOTFOUND`、`curl` が 000 でゲートウェイ拒否。10-19〜11-30 は `docs.x.ai` で毎日本文を取れていた（B-084）
@@ -47,13 +53,14 @@
   - 制約: `openai.com` はオリジン403で、条文は一次で読めない。発効日はポリシーページの検索スニペットと二次報道で確かめる。ポリシー改定は年数回なので、毎日の検索ではなく週1回の確認で足りる
   - 再確認（2026-11-23）: `openai.com` が WebFetch で読めるようになり、ポリシーページの一次で「Effective date: November 20, 2026」と、「第三者が OpenAI モデルに直接アクセスできるようにするモデルアクセス仲介プラットフォーム」に事前の審査と承認を求める条文を確かめた。①の取得方法は WebSearch ではなく WebFetch にできる
 
-- **B-090: 注目スケジュールを毎日 OpenAI deprecations の「Upcoming deprecations」表から引き直し、前日の節を写すだけにしない**（起票 2026-11-17 / 最終確認 2026-11-23 / 回数 6）
+- **B-090: 注目スケジュールを毎日 OpenAI deprecations の「Upcoming deprecations」表から引き直し、前日の節を写すだけにしない**（起票 2026-11-17 / 最終確認 2026-12-02 / 回数 7）
   - 対象: `.claude/rules/preferences/output-style.md`「フォーマット」節（注目スケジュールの扱いの規定を新設）と `.claude/rules/sites/daily-sources.md`「OpenAI モデル退役一覧（Deprecations）」項の備考
   - 変更内容: ① 注目スケジュールは前日の節を起点にせず、登録済みの退役一覧（OpenAI deprecations の Upcoming 表・Claude のモデル退役一覧・Copilot の廃止告知）から当日向こう60日の停止日を全件引き直す、と明記する ② OpenAI deprecations 項の備考に「Upcoming 表は `Shutdown date | Affected model | … | Notice date` の列で、`curl` 1回とタグ除去で全行取れる」と取得方法を書く
   - 根拠: 2026-11-17 実測。Upcoming 表には **12/1（`gpt-image-1-mini`・`gpt-image-1.5`・`chatgpt-image-latest`）と 12/11（`gpt-5` 系・`o3` / `o3-pro` など6系統）** の停止がある。過去のダイジェストは 12/1 を載せていたが、11-16 版の注目スケジュールにはどちらも無く、2週間前を切った不可逆な期限が落ちていた。最上位告知の比較（B-082）では新しい告知が無い限り表を読まないため、この欠落は検出されない
   - 制約: 表の行数は30前後で、毎日全件を写すと節が長くなる。向こう60日に絞り、それより先は既存どおり新規告知の日にだけ足す
   - 再確認（2026-11-19）: 同じページの **「Feature and endpoint deprecations」表**（モデル表の下）に、11/30 停止の `/v1/prompts`・Evals（ダッシュボード / API / グレーダー）・Agent Builder（告知 6/3）がある。09-23 版までは注目スケジュールに載っていたが、それ以降の版から落ちていた。①の引き直し対象にはモデル表だけでなくこの表も含める
   - 再確認（2026-11-20）: 同じ Feature and endpoint 表に **告知 11/18・停止 2027-01-11** の行（EU データレジデンシーで `service_tier: fast` / `priority` を使う GPT-5.2・GPT-5.4・GPT-5.4 mini）が加わった。Deprecation history の最上位見出しは `2026-11-10: GPT Image 2` のままで、見出しの比較だけでは検出できなかった。表の Notice date 列も毎日見る必要がある
+  - 再確認（2026-12-02）: 同じ Feature and endpoint 表の先頭行が `Dec 15, 2026 | Self-serve fine-tuning job creation | Restricted access` に変わった（12-01 版までは 2027-01-06 で記録）。Notice date は当初の 5/7 のままで、Deprecation history の見出しにも API changelog にも出ない。**停止日の前倒しは Notice date 列でも検出できず、停止日列の値そのものを前日と比べる必要がある**
 
 - **B-089: Orca の要約 URL を `orca.dev/changelog` へ改め、許可ドメインの要請を `www.onorca.dev` から `orca.dev` に差し替える**（起票 2026-11-16 / 最終確認 2026-11-23 / 回数 3）
   - 対象: `.claude/rules/sites/daily-sources.md`「高優先」の **Orca（Stably AI・エージェント開発環境）** 項の URL（見出しつきの要約）欄・取得方法欄・備考
@@ -63,7 +70,7 @@
   - 再確認（2026-11-17）: `www.onorca.dev/changelog` は `curl` で引き続き 307 → `https://orca.dev/changelog?__orca_moved=1&`。`v1.4.261`（11/16）の見出しは GitHub の個別リリースページ（WebFetch）で取った
   - 再確認（2026-11-23・月曜の測り直し）: `www.onorca.dev/changelog` は `curl` で引き続き **307**（→ `https://orca.dev/changelog?__orca_moved=1&`）。301 / 308 には変わっていない。転送先 `orca.dev` は `curl` 000 でゲートウェイ拒否のまま
 
-- **B-088: Gemini API Changelog の URL を `aistudio.google.com/docs/changelog` へ差し替え、転送先ホストの許可ドメイン追加を要請する**（起票 2026-11-04 / 最終確認 2026-12-01 / 回数 28）
+- **B-088: Gemini API Changelog の URL を `aistudio.google.com/docs/changelog` へ差し替え、転送先ホストの許可ドメイン追加を要請する**（起票 2026-11-04 / 最終確認 2026-12-02 / 回数 29）
   - 対象: `.claude/rules/sites/daily-sources.md`「最優先」の **Gemini API Changelog** 項の URL 欄（本体・`.md.txt`・料金の3本）と備考
   - 変更内容: ① URL を `https://aistudio.google.com/docs/changelog`、本文版を `https://aistudio.google.com/docs/changelog.md.txt` に差し替える（料金ページも同じ転送を受けるかは未測定なので、到達回復後に測る） ② 備考の「`ai.google.dev` が唯一到達できる Google 一次」を「2026-11-04 に `aistudio.google.com` へ 301 で移設。転送先はゲートウェイ拒否」に改める ③ 許可ドメインの要請リストに `aistudio.google.com` を加える
   - 根拠: 2026-11-04 実測。`curl` で `ai.google.dev/gemini-api/docs/changelog` と `.md.txt` がともに **301** → `aistudio.google.com/docs/...`。転送先は `curl` exit 56（CONNECT tunnel failed, response 403）、WebFetch は ENOTFOUND でゲートウェイ拒否。11-03 までは `.md.txt` で本文を取れていた。二次（alphasignal）は「Gemini API の docs を AI Studio に組み込んだ（first preview）」と報じている
@@ -122,6 +129,11 @@
 
 ## 既知の取得障害
 
+- → **2026-12-02: 新規の取得障害 1件・復旧 0件**（最終確認 2026-12-02）。水曜のため週次復旧チェックの対象日ではない（次回 12-07）。
+  - `blog.github.com`: ゲートウェイ拒否（WebFetch ENOTFOUND・`curl` exit 56・初出 2026-12-02 / 最終確認 2026-12-02）→ 回避策: WebSearch（12月の Copilot changelog は見つからない）＋ Copilot CLI の releases（URL の陳腐化は B-096 で別に扱う）
+  - `docs.grok.com`: ゲートウェイ拒否継続（B-095・最終確認 2026-12-02。`docs.x.ai/developers/release-notes` は 301 のまま）→ 回避策: WebSearch
+  - `aistudio.google.com`: ゲートウェイ拒否継続（B-088・最終確認 2026-12-02。`ai.google.dev/gemini-api/docs/changelog` は 301 のまま）→ 回避策: WebSearch（10/27 より新しい項目は見つからない）
+  - GitHub の `releases.atom`（copilot-cli / codex / orca）は 12-02 も `curl` で 403（JSON 応答）。WebFetch の releases ページは本文を取れたので障害として記録しない（B-021）
 - → **2026-12-01: 新規の取得障害 1件・復旧 0件**（最終確認 2026-12-01）。火曜のため週次復旧チェックの対象日ではない（次回 12-07）。
   - `docs.grok.com`: ゲートウェイ拒否（WebFetch ENOTFOUND・`curl` 000・初出 2026-12-01 / 最終確認 2026-12-01）→ 回避策: WebSearch（xAI の release notes。URL の陳腐化は B-095 で別に扱う）
   - `aistudio.google.com`: ゲートウェイ拒否継続（B-088・最終確認 2026-12-01）→ 回避策: WebSearch（10/27 より新しい項目は見つからない）
