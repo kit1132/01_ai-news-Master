@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -195,4 +195,44 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 });
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
+});
+
+// --- 2026-12-02: AWS re:Invent / Amazon Bedrock が見出し未登録で全日消える ---
+const DAY1202_AWS = `# AI News Daily Summary — 2026-12-02
+
+## カテゴリ別まとめ
+
+### AWS re:Invent / Amazon Bedrock
+
+- [新機能] **Claude Managed Agents for Amazon Bedrock** — Anthropic と AWS が Claude Managed Agents を Bedrock でプレビューとして提供し始めた。
+- [新機能] **OpenAI Daybreak on Bedrock** — AWS が Daybreak Red（GPT-6 Cyber）と Daybreak Blue を Bedrock で提供した。
+- [新機能] **Amazon Ergo** — AWS がソフトウェア開発とエージェント向けのオープンウェイトモデルを公開した。
+- [新機能] **AI cost governance と Bedrock Gateway** — AWS が Bedrock の AI 支出をアカウント別に表示する機能を無料で GA にした。
+- [料金] **Bedrock AgentCore の評価単価** — AWS が AgentCore の組み込み評価器を値下げした。
+
+### Anthropic / Claude
+
+- [新機能] **Reflect の月次まとめ** — Anthropic が Reflect ページに Claude と過ごした時間の推定を加えた。
+`;
+
+test('AWS re:Invent / Amazon Bedrock 見出しは市場へ戻し、語のある項目は製品カテゴリへ出す', () => {
+  assert.equal(catHeadingTarget('AWS re:Invent / Amazon Bedrock'), '*');
+  assert.deepEqual(catHeadingSlugs('AWS re:Invent / Amazon Bedrock'), ['market']);
+  assert.ok(has(DAY1202_AWS, 'claude', 'Claude Managed Agents for Amazon Bedrock'), 'Managed Agents が Claude から消えている');
+  assert.ok(has(DAY1202_AWS, 'openai', 'OpenAI Daybreak on Bedrock'), 'Daybreak が OpenAI から消えている');
+  assert.ok(has(DAY1202_AWS, 'open-weight', 'Amazon Ergo'), 'Ergo がオープンウェイトから消えている');
+  assert.ok(has(DAY1202_AWS, 'market', 'AI cost governance'), '語の無い AWS 項目が市場・企業から消えている');
+  assert.ok(has(DAY1202_AWS, 'market', 'Bedrock AgentCore'), 'AgentCore が市場・企業から消えている');
+  assert.ok(!has(DAY1202_AWS, 'claude', 'AI cost governance'), '語の無い AWS 項目が Claude へ漏れた');
+  assert.ok(!has(DAY1202_AWS, 'cursor', 'AI cost governance'), '語の無い AWS 項目が Cursor へ漏れた');
+});
+
+test('実データ 12-02: AWS re:Invent の項目がカテゴリから消えない', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-02');
+  assert.ok(has(md, 'claude', 'Claude Managed Agents for Amazon Bedrock'), '12-02 の claude から Managed Agents が消えた');
+  assert.ok(has(md, 'openai', 'OpenAI Daybreak on Bedrock'), '12-02 の openai から Daybreak が消えた');
+  assert.ok(has(md, 'open-weight', 'Amazon Ergo'), '12-02 の open-weight から Ergo が消えた');
+  assert.ok(has(md, 'market', 'AI cost governance'), '12-02 の market から cost governance が消えた');
 });

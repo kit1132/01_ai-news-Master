@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import subprocess
@@ -72,20 +73,29 @@ def touches_viewer(command: str) -> bool:
 
 
 def run_hook() -> int:
+    def allow() -> int:
+        print('{"permission":"allow"}')
+        return 0
+
     raw = sys.stdin.read()
     if not raw.strip():
-        return 0
+        return allow()
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError:
-        return 0
+        return allow()
     tool_input = payload.get("tool_input") or {}
     command = tool_input.get("command") or tool_input.get("cmd") or ""
     if not isinstance(command, str) or not re.search(r"\bgit\s+(commit|push)\b", command):
-        return 0
+        return allow()
     if not touches_viewer(command):
-        return 0
-    return report(VIEWER.read_text(encoding="utf-8"), "手元のビューア")
+        return allow()
+    with contextlib.redirect_stdout(sys.stderr):
+        code = report(VIEWER.read_text(encoding="utf-8"), "手元のビューア")
+    if code != 0:
+        print('{"permission":"deny"}')
+        return code
+    return allow()
 
 
 def report(text: str, label: str) -> int:
@@ -95,7 +105,7 @@ def report(text: str, label: str) -> int:
         for error in found:
             print(f"  {error}", file=sys.stderr)
         return 1
-    print(f"{label}: 合格")
+    print(f"{label}: 合格", file=sys.stderr)
     return 0
 
 
