@@ -1457,6 +1457,8 @@
       return h.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
     }
     function catHeadingTarget(h) {
+      const raw = String(h || '').replace(/\s+/g, ' ').trim();
+      if (CAT_MIXED_HEAD_SLUGS[raw]) return '*';
       const n = catNormHeading(h);
       if (CAT_ALIAS[n]) return CAT_ALIAS[n];
       if (/^(その他|継続ウォッチ|ウォッチ|Meta)$/.test(n)) return null;
@@ -1524,6 +1526,9 @@
     const CAT_MIXED_HEAD_SLUGS = {
       'Microsoft（その他）': ['m365-copilot', 'm365-admin'],
       'Microsoft (その他)': ['m365-copilot', 'm365-admin'],
+      // Copilot 見出しにガバナンスが同居する。一意の m365-copilot だと管理項目が管理ページから消える
+      'Microsoft 365 Copilot / SharePoint / ガバナンス': ['m365-copilot', 'm365-admin'],
+      'Microsoft 365 Copilot / ライセンス / ガバナンス': ['m365-copilot', 'm365-admin'],
     };
     function catHeadingSlugs(h) {
       const raw = String(h || '').replace(/\s+/g, ' ').trim();
