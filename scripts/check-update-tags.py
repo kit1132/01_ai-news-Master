@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import subprocess
@@ -210,31 +211,37 @@ def report(paths: list[Path]) -> int:
             for error in errors:
                 print(f"  {error}", file=sys.stderr)
         else:
-            print(f"{path}: 合格")
+            print(f"{path}: 合格", file=sys.stderr)
     if checked == 0:
-        print("検査対象の日次・ダイジェストは無い")
+        print("検査対象の日次・ダイジェストは無い", file=sys.stderr)
     return 1 if failed else 0
 
 
 def run_hook() -> int:
+    # Cursor の PreToolUse は stdout を permission の JSON として読む。
+    # 検査の文言は stderr。stdout に JSON 以外が出ると commit/push が止まる。
+    def allow() -> int:
+        print('{"permission":"allow"}')
+        return 0
+
     raw = sys.stdin.read()
     if not raw.strip():
-        return 0
+        return allow()
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError:
-        return 0
+        return allow()
     tool_input = payload.get("tool_input") or {}
     command = tool_input.get("command") or tool_input.get("cmd") or ""
-    if not isinstance(command, str):
-        return 0
-    if not re.search(r"\bgit\s+(commit|push)\b", command):
-        return 0
-    code = report(hook_targets(command))
+    if not isinstance(command, str) or not re.search(r"\bgit\s+(commit|push)\b", command):
+        return allow()
+    with contextlib.redirect_stdout(sys.stderr):
+        code = report(hook_targets(command))
     if code != 0:
         print("不一致のままコミット・push しない。対象行を直してからやり直す。", file=sys.stderr)
+        print('{"permission":"deny"}')
         return 2
-    return 0
+    return allow()
 
 
 def ci_targets(since: str) -> list[Path]:
