@@ -1516,6 +1516,21 @@
       const slugs = catClassifySlugs(text);
       return slugs.length === 1 ? slugs[0] : null;
     }
+    // 参照の無いハイライトは本文のモデル名（Sonnet / GPT- など）が製品名より多く当たる。
+    // 題が CAT_HEAD_RE の製品を1〜2個指していれば、本文の勝ちで消さずその製品へ出す。
+    function catHighlightTitleSlugs(block) {
+      const title = String(block || '').split('\n')[0];
+      const hits = [];
+      for (const [slug, re] of CAT_HEAD_RE) {
+        if (re.test(title) && !hits.includes(slug)) hits.push(slug);
+      }
+      return hits;
+    }
+    function catClassifyHighlight(block) {
+      const titleSlugs = catHighlightTitleSlugs(block);
+      if (titleSlugs.length === 1 || titleSlugs.length === 2) return titleSlugs;
+      return catClassifySlugs(block, titleSlugs.length ? titleSlugs : null);
+    }
     function catHasKeyword(text) {
       return catKeywordRes().some(([, res]) => res.some((re) => re.test(text)));
     }
@@ -1648,7 +1663,7 @@
       }
       for (const [n, block] of Object.entries(hlMap)) {
         if (usedHl.has(n)) continue;
-        if (catClassifySlugs(block).includes(slug)) highlights.push(block);
+        if (catClassifyHighlight(block).includes(slug)) highlights.push(block);
       }
       const hl = highlights.filter((b) => !isSilenceReport(b));
       const items = chunks.filter((c) => !isSilenceReport(c));
