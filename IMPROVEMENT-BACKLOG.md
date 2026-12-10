@@ -21,26 +21,26 @@
   - 根拠: 2026-12-07 実測。Amodei が 11/30 に「We Must Pace the Frontier, Part 2」で次のフロンティアモデルの事前学習を11月から1月へ少なくとも6週間遅らせたと書いたが、**12-01〜12-06 の6セッションは一度も載せなかった**。論考は `anthropic.com/news` にも `/research` にも載らず（12-07 に一覧を全件列挙して確認）、登録済みの検索キーワード5本にも掛からなかった。12-07 に「Anthropic news announcement December 2026」の検索結果に出た Bernama の見出しから辿って初めて検出した。9月の Part 1 も同じサイトに置かれている
   - 制約: `darioamodei.com` は 12-07 に WebFetch ENOTFOUND・`curl` 000 でゲートウェイ拒否。許可されるまで内容は二次の一致でしか取れない。RSP の Risk Report（B-071）と同じく「一覧に出ない一次」の型なので、採用時は同節の備考に並べて書く
 
-- **B-098: Claude Release Notes の URL を `https://claude.com/changelog` に改める（302 が恒久化したら確定）**（起票 2026-12-05 / 最終確認 2026-12-10 / 回数 6）
+- **B-098: Claude Release Notes の URL を `https://claude.com/changelog` に改める（302 が恒久化したら確定）**（起票 2026-12-05 / 最終確認 2026-12-11 / 回数 7）
   - 対象: `.claude/rules/sites/daily-sources.md`「最優先」の **Claude Release Notes（サポートサイト）** 項の URL 欄と備考
   - 変更内容: ① URL を `https://claude.com/changelog` に改め、旧 `support.claude.com/en/articles/12138966-release-notes` は「302 で転送（2026-12-05〜）」と備考に残す ② 備考に「転送先は旧ページより項目が多い（12/1 は旧ページ2項・転送先4項）。日付降順なので `fetch-flow.md`「日付降順ページの差分判定」に従う」と書く ③ 302 は一時的な転送なので、次の月曜（12-07）以降に `curl -sS -o /dev/null -w "%{http_code} %{redirect_url}"` で測り直し、301 / 308 に変わったら `fetch-flow.md`「恒久リダイレクト」節の扱いへ移す
   - 根拠: 2026-12-05 実測。WebFetch が `support.claude.com/en/articles/12138966-release-notes` で **302 Found** → `https://claude.com/changelog` を返した。転送先は WebFetch で本文を取得でき、最上位は Dec 2, 2026 の3項（モバイルアプリのアクセス制御・Purview ラベルの遮断 GA・Claude Science の移設）。転送先の Nov 24 の項には「Claude Sonnet 4.6 leaves the model selector December 8」があり、11-24〜12-04 の11版のダイジェストは一度も載せていなかった
   - 制約: 302 のままなら `support.claude.com` 側が元に戻る可能性がある。転送先 `claude.com` は WebFetch 一次の既存ホスト（Claude Blog と同じ）で、許可ドメインの追加は要らない。Claude Blog 項（`claude.com/resources/articles`）と同じホストだが一覧は別なので、二つの項は統合しない
 
-- **B-097: Hugging Face の対象 org に `Amazon-FMR` を加える**（起票 2026-12-03 / 最終確認 2026-12-10 / 回数 8）
+- **B-097: Hugging Face の対象 org に `Amazon-FMR` を加える**（起票 2026-12-03 / 最終確認 2026-12-11 / 回数 9）
   - 対象: `.claude/rules/sites/daily-sources.md`「高優先」の **Hugging Face モデルリリース** 項の「対象 org」列
   - 変更内容: 対象 org に `Amazon-FMR` を足す（`Qwen` / … / `google` / `Amazon-FMR`）。登録ベンダーから機械的に導くという規定に合わせ、AWS（kit の使用ツール・`output-style.md` のハイライト基準3）を登録ベンダーとして扱う
   - 根拠: 2026-12-03 実測。`Amazon-FMR/Ergo` は `private: false`・`gated: false`・safetensors 65ファイル・合計 1,105,550,933,760 パラメーター・ライセンス `amazon-ergo-open-weight-license`（作成 2026-11-23）。TestingCatalog が 12/1 に報じるまで登録 org の一覧 API では検出できず、12-03 に `search=Ergo` で見つけた。12/2 時点で第三者の量子化（`ggml-org/Ergo-GGUF` など）が10件以上出ており、関心の高いコーディングエージェント向けモデルである
   - 制約: 一覧 API（`author=Amazon-FMR&sort=createdAt`）の ID 集合を翌日から `.last-check-state.md` に残す。Amazon の別 org（`amazon` など）にも公開があるかは未測定
   - 再確認（2026-12-04）: 一覧 API `author=Amazon-FMR` は 200 で4件（`Ergo-dspark` 11/30・`Ergo-mxfp8` 11/27・`Ergo-bf16` 11/27・`Ergo` 11/23）。12-03 は `Ergo` 本体しか把握しておらず、派生3件は一覧 API でなければ見えなかった
 
-- **B-096: GitHub Copilot Changelog の URL を 301 の転送先 `https://blog.github.com/changelog/?label=copilot` に改め、転送先ホストの許可ドメイン追加を要請する**（起票 2026-12-02 / 最終確認 2026-12-10 / 回数 9）
+- **B-096: GitHub Copilot Changelog の URL を 301 の転送先 `https://blog.github.com/changelog/?label=copilot` に改め、転送先ホストの許可ドメイン追加を要請する**（起票 2026-12-02 / 最終確認 2026-12-11 / 回数 10）
   - 対象: `.claude/rules/sites/daily-sources.md`「高優先」の **GitHub Copilot Changelog（github.blog）** 項の URL 欄・取得方法欄・備考
   - 変更内容: ① URL（Copilot ラベル）を `https://blog.github.com/changelog/?label=copilot`、URL（全体）を `https://blog.github.com/changelog/` に改め、旧 `github.blog/changelog/label/copilot/` は「301 で転送（2026-12-02〜）」と備考に残す ② 転送先ホスト `blog.github.com` をクラウド環境の許可ドメインに追加するよう kit に依頼する ③ 許可されるまでは WebSearch（`GitHub Copilot changelog <月> 2026`）と Copilot CLI の releases（`github.com`）で補う。weekly releases のまとめエントリ（B-052）は代替が無いことを備考に書く
   - 根拠: 2026-12-02 実測。WebFetch が `github.blog/changelog/label/copilot/` で **301 Moved Permanently** → `https://blog.github.com/changelog/?label=copilot` を返し、`curl` でも 301。転送先は WebFetch `getaddrinfo ENOTFOUND`・`curl` exit 56（CONNECT tunnel failed, response 403）でゲートウェイ拒否。12-01 までは `github.blog` で毎日本文を取れていた（最上位 11/25 Copilot code review billing）。WebSearch では 12月のエントリは見つからなかった
   - 制約: `fetch-flow.md`「恒久リダイレクト」節の扱いで、URL の陳腐化と転送先の到達性は別行に記録する（到達性は「既知の取得障害」の 2026-12-02 行）。`github.blog` の個別記事 URL（`/changelog/2026-..`）も同じ転送を受けるかは未測定
 
-- **B-095: xAI / Grok Release Notes の URL を 301 の転送先 `https://docs.grok.com/developers/release-notes` に改め、転送先ホストの許可ドメイン追加を要請する**（起票 2026-12-01 / 最終確認 2026-12-10 / 回数 10）
+- **B-095: xAI / Grok Release Notes の URL を 301 の転送先 `https://docs.grok.com/developers/release-notes` に改め、転送先ホストの許可ドメイン追加を要請する**（起票 2026-12-01 / 最終確認 2026-12-11 / 回数 11）
   - 対象: `.claude/rules/sites/daily-sources.md`「高優先」の **xAI / Grok Release Notes** 項の URL 欄と備考
   - 変更内容: ① URL を `https://docs.grok.com/developers/release-notes` に改め、旧 `docs.x.ai/developers/release-notes` は「301 で転送（2026-12-01〜）」と備考に残す ② 転送先ホスト `docs.grok.com` をクラウド環境の許可ドメインに追加するよう kit に依頼する ③ 許可されるまでの取得方法は WebSearch（`xAI Grok API release notes <月> 2026`）にする
   - 根拠: 2026-12-01 実測。WebFetch が `docs.x.ai/developers/release-notes` で **301 Moved Permanently** → `https://docs.grok.com/developers/release-notes` を返した。`curl` でも 301（`.md` 版も `docs.grok.com/developers/release-notes.md` へ 301）。転送先は WebFetch が `getaddrinfo ENOTFOUND`、`curl` が 000 でゲートウェイ拒否。10-19〜11-30 は `docs.x.ai` で毎日本文を取れていた（B-084）
@@ -58,7 +58,7 @@
   - 根拠: 05 の 2026-11-22 版ハイライト3「GPT-6.2 への移行では `temperature`・`top_p` を外す必要がある」は、同じ一次（https://developers.openai.com/api/docs/guides/latest-model）から外すパラメーターの一覧を既に載せた 11/18 版ハイライト2の蒸し返しだった。11/22 は「外すパラメーターの一覧は今日はじめて確認した」と書いたが、11/18 に Chat Completions / Responses の除外リストと `none` / `minimal` → `low` が既にある。新しいのは Astra の簡潔さや `instructions` を developer メッセージへ移すプロンプト指針だけだった。現行ルールは「既報の再掲」を禁じているが、突合の範囲と「新事実だけの残し方」が無く、同じ一次 URL が4日後に再掲された
   - 制約: 突合は 05 の直近7日に限る（01〜03 の全文や週次までは見ない）。除外は URL か識別子の一致に限り、主題が近いだけの項目は既報にしない。検証は、翌週の 05 日次で同じ一次 URL がハイライトに2度出ないこと
 
-- **B-092: OpenAI Alignment / Misalignment Reports の URL を 308 の転送先 `https://openai.com/safety-alignment/misalignment-reports/` に改める**（起票 2026-11-23 / 最終確認 2026-12-10 / 回数 4）
+- **B-092: OpenAI Alignment / Misalignment Reports の URL を 308 の転送先 `https://openai.com/safety-alignment/misalignment-reports/` に改める**（起票 2026-11-23 / 最終確認 2026-12-11 / 回数 5）
   - 対象: `.claude/rules/sites/daily-sources.md`「最優先」の **OpenAI Alignment / Misalignment Reports** 項の URL 欄と備考
   - 変更内容: ① URL（一覧）を `https://openai.com/safety-alignment/misalignment-reports/` に改め、旧 `alignment.openai.com/misalignment-reports/` は「308 で転送」と備考に残す ② 備考の「`openai.com` はオリジン403だが `alignment.openai.com` は到達できる」を「2026-11-23 に一覧が `openai.com` 配下へ移った。`openai.com` が読めない日は一覧も読めない」に改める ③ 個別レポートの href は `/safety-alignment/misalignment-reports/<slug>/` 形式になったと書く
   - 根拠: 2026-11-23 実測。WebFetch が `alignment.openai.com/misalignment-reports/` で **308 Permanent Redirect** → `https://openai.com/safety-alignment/misalignment-reports/` を返した。転送先は WebFetch で本文を取得でき、表は23行（報告20・通知3、ページ表示は29件）、First posted の最新は 11/18。`curl -L` は転送を黙って辿るので、200 だけを見ると移設に気づかない
@@ -89,7 +89,7 @@
   - 再確認（2026-11-17）: `www.onorca.dev/changelog` は `curl` で引き続き 307 → `https://orca.dev/changelog?__orca_moved=1&`。`v1.4.261`（11/16）の見出しは GitHub の個別リリースページ（WebFetch）で取った
   - 再確認（2026-11-23・月曜の測り直し）: `www.onorca.dev/changelog` は `curl` で引き続き **307**（→ `https://orca.dev/changelog?__orca_moved=1&`）。301 / 308 には変わっていない。転送先 `orca.dev` は `curl` 000 でゲートウェイ拒否のまま
 
-- **B-088: Gemini API Changelog の URL を `aistudio.google.com/docs/changelog` へ差し替え、転送先ホストの許可ドメイン追加を要請する**（起票 2026-11-04 / 最終確認 2026-12-10 / 回数 37）
+- **B-088: Gemini API Changelog の URL を `aistudio.google.com/docs/changelog` へ差し替え、転送先ホストの許可ドメイン追加を要請する**（起票 2026-11-04 / 最終確認 2026-12-11 / 回数 38）
   - 対象: `.claude/rules/sites/daily-sources.md`「最優先」の **Gemini API Changelog** 項の URL 欄（本体・`.md.txt`・料金の3本）と備考
   - 変更内容: ① URL を `https://aistudio.google.com/docs/changelog`、本文版を `https://aistudio.google.com/docs/changelog.md.txt` に差し替える（料金ページも同じ転送を受けるかは未測定なので、到達回復後に測る） ② 備考の「`ai.google.dev` が唯一到達できる Google 一次」を「2026-11-04 に `aistudio.google.com` へ 301 で移設。転送先はゲートウェイ拒否」に改める ③ 許可ドメインの要請リストに `aistudio.google.com` を加える
   - 根拠: 2026-11-04 実測。`curl` で `ai.google.dev/gemini-api/docs/changelog` と `.md.txt` がともに **301** → `aistudio.google.com/docs/...`。転送先は `curl` exit 56（CONNECT tunnel failed, response 403）、WebFetch は ENOTFOUND でゲートウェイ拒否。11-03 までは `.md.txt` で本文を取れていた。二次（alphasignal）は「Gemini API の docs を AI Studio に組み込んだ（first preview）」と報じている
@@ -148,6 +148,8 @@
 
 ## 既知の取得障害
 
+- → **2026-12-11: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-11）。金曜のため週次復旧チェックの対象日ではない（次回 12-14）。`support.claude.com` の release notes は 302 → `claude.com/changelog` のまま（B-098）。`github.com` の releases.atom は `curl` で取れない（セッションのリポジトリ範囲外の API 応答）が WebFetch で本文取得できており障害ではない
+  - ゲートウェイ拒否継続（最終確認 2026-12-11）: `blog.github.com`（B-096。`github.blog/changelog/label/copilot/` は 301 のまま）/ `docs.grok.com`（B-095。`curl` exit 56）/ `aistudio.google.com`（B-088。`ai.google.dev` は 301 のまま）→ 回避策: WebSearch。Copilot は CLI の releases、Google は `blog.google` の RSS で補う
 - → **2026-12-10: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-10）。木曜のため週次復旧チェックの対象日ではない（次回 12-14）。`support.claude.com` の release notes は 302 → `claude.com/changelog` のまま（B-098）。`github.com` の releases.atom は `curl` 403 だが WebFetch で本文取得できており障害ではない（fetch-flow「403 を記録する前の判定順序」）
 - → **2026-12-09: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-09）。水曜のため週次復旧チェックの対象日ではない（次回 12-14）。`support.claude.com` の release notes は 302 → `claude.com/changelog` のまま（B-098）
   - ゲートウェイ拒否継続（最終確認 2026-12-10）: `blog.github.com`（B-096。`github.blog/changelog/label/copilot/` は `curl` 000）/ `docs.grok.com`（B-095。`docs.x.ai/developers/release-notes` は 301 のまま）/ `aistudio.google.com`（B-088）→ 回避策: WebSearch。Copilot は CLI の releases、Google は `blog.google` の RSS で補う
