@@ -1488,12 +1488,19 @@
       return name && name !== text ? name : '';
     }
     // 英字の語は単語の途中に当てない（ForCausalLM の Orca、curiosity の iOS、MiniMaxAI の xAI を拾わない）
+    // Sonnet / Opus / Haiku は「Claude Haiku 5.5」のように Claude の直後へ重ねない
+    // （比較対象の1言及で Claude が2点になり、別製品の項目が一意で Claude へ漏れる）
     let catItemRe = null;
     function catKeywordRes() {
       if (!catItemRe) {
-        catItemRe = Object.entries(CAT_ITEM_KW).map(([slug, kws]) => [slug, kws.map((kw) => (
-          new RegExp(`${/^[A-Za-z]/.test(kw) ? '(?<![A-Za-z])' : ''}${escapeRe(kw)}`, 'i')
-        ))]);
+        catItemRe = Object.entries(CAT_ITEM_KW).map(([slug, kws]) => [slug, kws.map((kw) => {
+          const latin = /^[A-Za-z]/.test(kw);
+          const afterClaude = /^(?:Sonnet|Opus|Haiku)$/.test(kw);
+          return new RegExp(
+            `${afterClaude ? '(?<!Claude )' : ''}${latin ? '(?<![A-Za-z])' : ''}${escapeRe(kw)}`,
+            'i',
+          );
+        })]);
       }
       return catItemRe;
     }
