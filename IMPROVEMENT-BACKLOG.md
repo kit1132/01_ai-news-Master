@@ -19,8 +19,10 @@
 
 ## 既知の取得障害
 
-- → **2026-12-13: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-13）。日曜のため週次復旧チェックの対象日ではない（次回 12-14）。`support.claude.com` の release notes は 302 → `claude.com/changelog` のまま（B-098）。`github.com/stablyai/orca/releases.atom` は `curl` 403（セッションのリポジトリ範囲外の API 応答）だが WebFetch で本文取得できており障害ではない
-  - ゲートウェイ拒否継続（最終確認 2026-12-13）: `blog.github.com`（B-096。301 のまま）/ `docs.grok.com`（B-095。`docs.x.ai` は 301 のまま）/ `aistudio.google.com`（B-088。`curl` exit 56）→ 回避策: WebSearch。Copilot は CLI の releases、Google は `blog.google` の RSS と Workspace Updates で補う
+- → **2026-12-13: 新規の取得障害 0件・復旧 9件**（最終確認 2026-12-13）。朝の実行のあと、kit が許可ドメインを追加し、同日の再構成で本文を取得した。いずれも `curl` での確認で、WebFetch は 12-14 の週次復旧チェックで確かめる。`support.claude.com` の release notes は 302 → `claude.com/changelog` のまま（B-098）
+  - `aistudio.google.com`（B-088）/ `blog.github.com`（B-096）/ `docs.grok.com`（B-095）/ `orca.dev`（B-089）/ `darioamodei.com`（B-099）: ゲートウェイ拒否 → 復旧（2026-12-13）
+  - `api-docs.deepseek.com`（B-036）/ `dev.meta.ai`・`ai.meta.com`（B-037）/ `blog.cloudflare.com`（B-043）: ゲートウェイ拒否 → 復旧（2026-12-13）
+  - `github.com/stablyai/orca/releases.atom` は `curl` 403 だが WebFetch で本文を取得できた（障害ではない）
 - → **2026-12-12: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-12）。土曜のため週次復旧チェックの対象日ではない（次回 12-14）。`support.claude.com` の release notes は 302 → `claude.com/changelog` のまま（B-098）。`github.com` の releases は `curl` 403 だが WebFetch で本文取得できており障害ではない
   - ゲートウェイ拒否継続（最終確認 2026-12-12）: `blog.github.com`（B-096）/ `docs.grok.com`（B-095。`curl` exit 56）/ `aistudio.google.com`（B-088。`ai.google.dev` の `.md.txt` も exit 56）→ 回避策: WebSearch。Copilot は CLI の releases、Google は `blog.google` の RSS と TestingCatalog で補う
 - → **2026-12-11: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-11）。金曜のため週次復旧チェックの対象日ではない（次回 12-14）。`support.claude.com` の release notes は 302 → `claude.com/changelog` のまま（B-098）。`github.com` の releases.atom は `curl` で取れない（セッションのリポジトリ範囲外の API 応答）が WebFetch で本文取得できており障害ではない
