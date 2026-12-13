@@ -37,6 +37,8 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 > **2026-10-14更新（kit 指示）**: 高優先に **Orca**（Stably AI のエージェント開発環境）と **TypeSafe AI**（System One モデル Jev）を追加した。どちらも自サイトに RSS が無い。Orca は GitHub releases の Atom、TypeSafe は `sitemap.xml` の slug 集合差分で新着を取る。クラウド環境の許可ドメインに `www.onorca.dev` / `typesafe.ai` / `docs.typesafe.ai` を足すよう同日 kit に依頼した（`github.com` は既定の許可一覧に入っている）。
 >
 > **2026-10-21更新（B-084採用）**: 2026-10-19 の週次復旧チェックでゲートウェイ拒否が解消し、10-19〜10-21 の3日続けて本文を取得できた6項の取得方法を一次（RSS / WebFetch）へ戻した（Simon Willison・xAI・Devin・Gemini アプリ・Workspace Updates・The Keyword）。TestingCatalog と Obsidian は取得方法欄がすでに一次だったので変えていない。上の 2026-08-06 更新で「未復旧ホスト」とした `www.testingcatalog.com` / `simonwillison.net` / `obsidian.md` / `blog.google` / `workspaceupdates.googleblog.com` / `docs.devin.ai` は解消済み。`x.ai` はゲートウェイを通るようになったがオリジン403なので、xAI は `docs.x.ai` で読む。
+>
+> **2026-12-13更新（kit 指示）**: 高優先に **Aqua Voice**（音声入力アプリ）と **音声機能の横断確認** を追加した。Aqua Voice は公式 changelog を WebFetch で読む（changelog に RSS は無い）。音声機能は新しい URL を足さず、登録済みの各ソースから拾う。クラウド環境の許可ドメインに `aquavoice.com` を同日追加した。あわせて TestingCatalog 項の除外から、登録済みツール・ベンダーの音声機能を外した。
 
 ---
 
@@ -419,6 +421,43 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
   `docs.typesafe.ai` は Mintlify。`/changelog`・`/release-notes`・`/pricing` は 404 なので、仕様の変化は `docs/models` と `llms.txt` の内容で見る。`GET https://api.typesafe.ai/v1/models` は API キーが要るので使わない。
   掲載節: `## Cursor / xAI / Devin / その他エージェント`（ビューアのカテゴリでは「Cursor / xAI」に入る）。
 
+### Aqua Voice（音声入力アプリ）
+- URL（一次）: https://aquavoice.com/changelog
+- RSS URL（ブログ）: https://aquavoice.com/blog/rss.xml
+- URL（料金）: https://aquavoice.com/pricing
+- URL（API 仕様）: https://aquavoice.com/docs/api
+- 検索キーワード（WebSearch用）: `Aqua Voice changelog 2026` / `Aqua Voice Avalon model update 2026`
+- 取得方法: WebFetch（changelog）→ RSS（ブログ）→ WebSearch
+- 注目点: デスクトップ版（Mac・Windows）、iOS、Android、CLI の新機能、音声認識モデル Avalon の版、料金とプラン、API の変更、Claude・ChatGPT・Cursor・Codex への入力に関わる機能
+- 頻度: 毎日確認
+- 備考: 2026-12-13 追加（kit 指示）。kit が作業環境として使っている音声入力アプリ。
+  2026-12-13 実測（クラウド・`curl`）: `changelog` 200 / `text/html`（日付つきエントリ62件。最上位は `November 22, 2026 · 1.1.17 · iOS`、次が `November 14, 2026 · 0.21.51 · Mac, Windows` の Aqua Pen）、`blog/rss.xml` 200 / `application/rss+xml` / 57件（最上位は 11/23）、`pricing` 200、`docs/api` 200。許可ドメインに `aquavoice.com` を同日追加した。
+  changelog は日付降順で、見出しは `日付 · 版 · OS` の形。OS ごとに版番号の系列が違う（デスクトップ `0.21.x`、iOS `1.1.x`、Android `0.1.x`）ので、新着は `fetch-flow.md`「日付降順ページの差分判定」に従い、前回記録した最上位エントリ（日付と版と OS）より上で判定する。
+  ⚠️ **changelog に RSS は無い**（`/changelog/rss.xml`・`/rss.xml`・`/feed.xml` とも 404）。ブログの RSS は使い方の解説記事（`iPad Dictation` など）が半分ほど混ざるので、`Introducing` や版の告知だけを拾う。
+  ⚠️ **Avalon はサーバー側で更新され、アプリの版に現れないことがある。** モデルの版は changelog とブログの記述で確かめる（2026-12-13 時点の既定は Avalon 1.5）。
+  料金の基準値（2026-12-13）: Free は 2,000語まで、Pro は月 $12（年払い $10）、Max は月 $24（年払い $19）、Business は年払いで1席 $19。料金ページは changelog が料金に触れた日だけ開く。
+  `withaqua.com/changelog` は旧サイトの古い changelog なので使わない。
+  掲載節: `## Cursor / xAI / Devin / その他エージェント`（ビューアのカテゴリでは「Cursor / xAI」に入る）。
+
+### 音声機能の横断確認（登録済みソースから拾う）
+- 取得方法: 新しい URL は足さない。下の対応表のソースを読むときに、音声の項目を落とさず拾う
+- 注目点: 音声入力、音声対話、リアルタイム音声 API、文字起こしの新機能、料金（音声入出力の単価）、対応プランと地域、退役
+- 頻度: 毎日確認（各ソースの巡回に含める）
+- 備考: 2026-12-13 追加（kit 指示）。音声は `interests/ai-tools.md` の「クリエイティブ系」の除外に入れない。
+  対応表（ツール: 音声が載るソース）:
+  - ChatGPT の音声（ChatGPT Voice・Live Dictation）: ChatGPT Release Notes ／ ChatGPT & Codex Changelog
+  - OpenAI の音声 API（Realtime API・GPT-Live 系）: OpenAI Platform Changelog・料金ページ ／ OpenAI モデル退役一覧
+  - Codex の音声通話: OpenAI Codex CLI Releases ／ ChatGPT & Codex Changelog
+  - Claude の音声モード: Claude Release Notes ／ Claude Blog。Claude Code の音声入力は Claude Code Changelog
+  - Gemini Live: Gemini App Release Notes。Live API と音声の単価は Gemini API Changelog と料金ページ。Meet の音声翻訳は Workspace Updates
+  - Grok Voice: xAI / Grok Release Notes
+  - Cursor の Voice Chat: Cursor Changelog
+  - Orca の音声入力: Orca の releases
+  - Devin: Devin Release Notes
+  - Microsoft（Copilot の音声・MAI-Voice・MAI Transcribe）: 02_ai-news-Copilot の担当
+  音声専用の節は作らず、各ツールの節に置く（ビューアのカテゴリを増やさない）。更新タグは他の項目と同じ基準で付ける。
+  TestingCatalog など二次で音声の新機能を見つけたら、上の表の一次ソースで確かめてから載せる。登録していない会社の音声合成・文字起こし（ElevenLabs / DeepL Voice 等）は載せない。
+
 ### Obsidian Changelog（AI連携に限定）
 - URL（優先）: https://obsidian.md/changelog/
 - URL（フォールバック）: https://obsidian.md/feed.xml （公式ブログ）
@@ -444,7 +483,7 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 - 頻度: 毎日確認
 - 備考: 2026-07-26 追加（B-012採用）。curl 実測 200 / `text/xml` / 83,831 bytes / entry 100件。前面は openresty + Fastly（Cloudflare ではない）。直近7日18件 / 直近30日71件＝**1日 2.4件**。`description` は平均138字なので詳細が必要な項目のみ記事URLを WebFetch する。
   ★**除外フィルタ必須**: タイトルに `tests` / `develops` / `preparing` / `set to` / `previews` / `to get` / `working on` を含む記事は**未発表・社内限定・リリース日なし**。実測で直近7日18件のうち10件（56%）がこれに該当した。「今日から使えるもの」として扱わず、載せるなら「近日」枠に明示する。
-  ★主要4社（OpenAI / Google / Anthropic / Microsoft）以外の画像生成（FLUX / Seedream 等）と、動画・音声・音楽の生成は `interests/ai-tools.md` の除外基準に該当するので落とす。主要4社の画像生成（MAI-Image 等）は対象（2026-11-06 変更）。
+  ★主要4社（OpenAI / Google / Anthropic / Microsoft）以外の画像生成（FLUX / Seedream 等）と、動画・音楽の生成、登録していない会社の音声合成・文字起こしは `interests/ai-tools.md` の除外基準に該当するので落とす。主要4社の画像生成（MAI-Image 等）は対象（2026-11-06 変更）。登録済みのツール・ベンダーの音声機能も対象（2026-12-13 変更）。
   `ICYMI:` プレフィックスは既報の再掲なので重複判定に使える（公式発表の2〜3日遅れで出ることがある）。
 
 ### Simon Willison's Weblog
