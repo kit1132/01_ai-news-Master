@@ -39,6 +39,12 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 > **2026-10-21更新（B-084採用）**: 2026-10-19 の週次復旧チェックでゲートウェイ拒否が解消し、10-19〜10-21 の3日続けて本文を取得できた6項の取得方法を一次（RSS / WebFetch）へ戻した（Simon Willison・xAI・Devin・Gemini アプリ・Workspace Updates・The Keyword）。TestingCatalog と Obsidian は取得方法欄がすでに一次だったので変えていない。上の 2026-08-06 更新で「未復旧ホスト」とした `www.testingcatalog.com` / `simonwillison.net` / `obsidian.md` / `blog.google` / `workspaceupdates.googleblog.com` / `docs.devin.ai` は解消済み。`x.ai` はゲートウェイを通るようになったがオリジン403なので、xAI は `docs.x.ai` で読む。
 >
 > **2026-12-13更新（kit 指示）**: 高優先に **Aqua Voice**（音声入力アプリ）と **音声機能の横断確認** を追加した。Aqua Voice は公式 changelog を WebFetch で読む（changelog に RSS は無い）。音声機能は新しい URL を足さず、登録済みの各ソースから拾う。クラウド環境の許可ドメインに `aquavoice.com` を同日追加した。あわせて TestingCatalog 項の除外から、登録済みツール・ベンダーの音声機能を外した。
+>
+> **2026-12-13更新（提案中18件を採用・kit 指示）**: 台帳の提案中 18件（B-036 / B-037 / B-043 / B-078 / B-086〜B-099）を反映した。
+> ① **URL の移設**: Gemini API Changelog は `aistudio.google.com`、xAI は `docs.grok.com`、GitHub Copilot Changelog は `blog.github.com`、Orca の要約は `orca.dev`、Claude Release Notes は `claude.com/changelog`、OpenAI Alignment は `openai.com/safety-alignment/` へ改めた。DeepMind Blog の URL も転送先に直した。
+> ② **新設**: Claude Platform Release Notes（最優先）、Cloudflare・Meta AI / Muse・DeepSeek（高優先）。
+> ③ **追記**: Anthropic 項に CEO 論考、OpenAI Blog 項に Usage Policies、ChatGPT Release Notes 項に広告プロダクト、Hugging Face の対象 org に `Amazon-FMR`、Privacy Center と OpenAI 退役一覧の差分の取り方。
+> クラウド環境の許可ドメインに `aistudio.google.com` / `docs.grok.com` / `blog.github.com` / `orca.dev` / `darioamodei.com` / `knowledge.workspace.google.com` を同日追加した。**移設先と新設の URL は同日 `curl` で 200 と本文を確かめたが、WebFetch での取得は翌日以降のセッションで確かめる。** 届かなければ `fetch-flow.md` どおり切り分けて台帳に記録する。
 
 ---
 
@@ -53,6 +59,19 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 - 頻度: 毎日確認
 - 備考: WebFetch安定。GitHub版は大きいため429になることがある。サードパーティ集約ページ `claudefa.st/blog/guide/changelog`・`claudeupdates.dev` は一次ソース不通時の補完として利用可（B-007採用、2026-06-10）
   `next` タグには changelog / GitHub releases に未掲載の版が先に出る。`stable` タグは `latest` と数版〜十数版ずれることがあり、**組織が stable チャンネルに固定している場合の実効バージョンは changelog からは分からない**（B-035）。管理設定の追加は機能追加として1行に埋もれやすいが、**組織で使えるかどうかを直接決めるので個別に拾う**（B-045）
+
+### Claude Platform Release Notes
+- URL: https://platform.claude.com/docs/en/release-notes/overview
+- RSS URL: https://platform.claude.com/docs/en/release-notes/feed.xml
+- 検索キーワード（WebSearch用）: `Claude API release notes <月> 2026`
+- 取得方法: RSS（`curl`）→ WebFetch → WebSearch
+- 注目点: API の新機能と beta、破壊的変更、課金の変更、管理者設定（組織単位の無効化・ドメイン制限）、モデルの退役告知
+- 頻度: 毎日確認
+- 備考: B-086採用（2026-12-13）。API 側の変更の一次で、Claude Code changelog にもアプリの Release Notes にも載らない項目がある（例: Enterprise Frontier Safeguards beta、storage webhook events）。
+  2026-12-13 実測: RSS 200 / `application/rss+xml` / 289,054 bytes。
+  ⚠️ **既存の日付に、後から項目が足される。** 最上位の日付と見出しを比べるだけでは検出できない（10/20・10/25・11/26 の3例）。`fetch-flow.md`「日付降順ページの差分判定」の本文版の扱いに従い、**日付ごとの item 数と最上位の日付を `.last-check-state.md` に残して前回と突き合わせる**。数が増えた日付の本文を読む。
+  item 数が変わらなくても、項目が別の日付へ付け替えられることがある（10/29 の例）。日付ごとの数で見る。
+  追記の時刻は `pubDate`（日付 00:00 GMT 固定）からは分からない。
 
 ### Claude モデルドキュメント
 - URL（優先）: https://platform.claude.com/docs/en/models/overview
@@ -79,12 +98,14 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 - URL（副・政策研究系）: https://www.anthropic.com/institute/
 - URL（副・研究）: https://www.anthropic.com/research
 - URL（副・定期文書）: `https://www.anthropic.com/<文書スラッグ>`（例: https://www.anthropic.com/aug-2026-risk-report）（B-071採用、2026-10-19）
-- 検索キーワード（WebSearch用）: 以下5本をすべて実行する（B-019採用、2026-08-02）
+- URL（副・CEO 論考）: https://darioamodei.com/ （B-099採用、2026-12-13）
+- 検索キーワード（WebSearch用）: 以下6本をすべて実行する（B-019採用、2026-08-02。6本目は B-099採用、2026-12-13）
   - `Anthropic news announcement 2026`（新モデル・新プロダクト系）
   - `Anthropic safety incident report 2026`（安全性インシデント公表）
   - `Anthropic model evaluation incident 2026`（モデル評価に伴うインシデント）
   - `Claude Code usage limits change 2026`（利用上限・プラン枠の変更）
   - `Anthropic grant program application 2026`（研究助成等のプログラム開始・応募期限）
+  - `Dario Amodei essay <月> 2026`（CEO 個人サイトの論考）
 - 取得方法: WebFetch（一次）→ 失敗時 WebSearch（B-067採用、2026-10-19）
 - 注目点: 新モデル、新プロダクト、API変更、料金変更。institute 配下の institutional position paper（B-004採用）。モデル評価・安全性に関するインシデント公表（`anthropic.com/news` 配下の incident / evaluation 系ポスト）。利用上限・プラン枠の変更、研究助成等のプログラム開始と応募期限（B-019採用、2026-08-02）。**`/research` の Publications 欄に載る評価・危険能力測定の公表**（モデル別の能力測定、オープンウェイトを含む横断評価）（B-068採用、2026-10-19）。**RSP に基づく Risk Report（3〜6ヶ月ごと）とその coverage date・リスク評価の変化**（B-071採用、2026-10-19）
 - 頻度: 毎日確認
@@ -92,6 +113,7 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
   **`/news` と `/research` は別の一覧で、`/research` の記事は `/news` に出ないことがある。** `/news` だけを見ると research 系の公表が丸ごと落ちるので、両方を毎日 WebFetch で読む（B-068採用、2026-10-19）。どちらも先頭に特集枠が固定される一覧なので、`fetch-flow.md`「特集枠つき一覧の読み方」に従う（B-060採用、2026-10-20）。
   上の検索キーワード5本はフォールバックとして維持する。到達できなかった期間は検索語彙の網羅性がそのまま検出可否を決めており、product announcement 寄りの語彙だけでは取りこぼす実例が2件あった: ① 7/30 公開の `/news/investigating-incidents-cybersecurity-evals`（サイバー評価中の Claude 3 が実在3組織へ侵入・141,006 セッション精査）を 7/31 に検出できず 8/1 に一般報道経由で初検出 ② Claude Code の週次上限50%増の 8/19 までの延長（7/19 期限から延長）と AI for Science 希少疾患グラント（7/20 開始）が約2週間未追跡だった。**キーワードを減らさないこと**（B-019採用、2026-08-02）
   **RSP に基づく Risk Report は `/news` にも `/research` にも載らない**（B-071採用、2026-10-19）。`www.anthropic.com/<slug>` の最上位パスに置かれ、307 で `www-cdn.anthropic.com` の PDF へ転送される（2026-10-19 実測: `/aug-2026-risk-report` → `/document/aug-2026-risk-report` → PDF）。一覧の全件列挙では見つからないので、**前回の発行から3ヶ月たった月に月1回、`Anthropic Risk Report <月> <年>` を WebSearch で当てる**（前回は 2026-08-14 公開の8月版。次は 2026-11 以降）。WebFetch は PDF を要約しないので `pypdf` で本文を抜き出す（`cryptography` のエラーが出たら先に `pip install --upgrade cffi`）。⚠️ **公開版は redacted である。** 報告書に書かれていないことを「事実が無い」と読まない
+  **CEO の論考も `/news` と `/research` に載らない**（B-099採用、2026-12-13）。Dario Amodei の個人サイト `darioamodei.com` のトップにある Essays の一覧を週1回読み、前回記録した題名の集合に無いものを新着とする（実例: 11/30 の「We Must Pace the Frontier, Part 2」は次のモデルの事前学習の延期に触れていたが、12-01〜12-06 の6セッションが載せなかった）。`www.darioamodei.com` は 301 で `darioamodei.com` へ転送される。2026-12-13 に `curl` 200 を確かめた
 
 ### Model Context Protocol Blog
 - URL（優先）: https://blog.modelcontextprotocol.io/
@@ -107,12 +129,14 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
   WebFetch フォールバック時は日付つきエントリを漏れなく列挙する（件数固定にしない）。
 
 ### Claude Release Notes（サポートサイト）
-- URL: https://support.claude.com/en/articles/12138966-release-notes
+- URL: https://claude.com/changelog （B-098採用、2026-12-13）
+- URL（旧・302 転送）: https://support.claude.com/en/articles/12138966-release-notes
 - 検索キーワード（WebSearch用）: `Claude release notes update 2026`
 - 取得方法: WebFetch → 失敗時 WebSearch
 - 注目点: Claudeプロダクト全体のリリースノート（Web/Desktop/Mobile/API含む）。Changelogとは別軸の情報源
 - 頻度: 毎日確認
 - 備考: 2026-04-02〜08-03 は取得不可で WebSearch プライマリ運用だったが、**2026-08-04 のゲートウェイ拒否解消により WebFetch 一次へ復帰**（B-023採用、2026-08-06）。08-06 に本文取得を再確認（最上位は 7/24 の Claude Opus 5 launch）。日付降順ページなので `fetch-flow.md`「日付降順ページの差分判定」に従って問うこと（参照先を修正、B-024採用、2026-10-20）
+  2026-12-05 から旧 URL が 302 で `claude.com/changelog` へ転送される（2026-12-13 も 302 のまま）。**転送先は旧ページより項目が多い**（12/1 は旧ページ2項・転送先4項）ので、転送先を一次にした。旧ページだけを読んでいた 11-24〜12-04 は「Claude Sonnet 4.6 がモデル選択から外れる（12/8）」を載せていなかった。302 は一時的な転送なので、月曜の復旧チェックで転送コードを測り、301 / 308 に変わったら旧 URL の行を消す。Claude Blog 項（`claude.com/resources/articles`）と同じホストだが一覧は別で、二つの項は統合しない（B-098採用、2026-12-13）
 
 ### Anthropic Privacy Center（データ保持 / ZDR）
 - URL（一覧）: https://privacy.claude.com/
@@ -121,7 +145,7 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 - 注目点: Covered Models の指定範囲、保持期間、保持先（Anthropic / AWS / GCP / Azure）、ZDR 契約の適用除外
 - 頻度: 週1〜2回確認
 - 備考: B-040採用（2026-10-19）。データ保持ポリシーは changelog に載らない（6/9 発効の変更も載らなかった）が、組織で導入できるかを直接決める。
-  **記事の Last-Updated の日付を毎回控え、前回から動いたときだけ本文を読む。** 報道が先行したときは報道の日付と Last-Updated を突き合わせ、一次に反映済みかを判定する（実例: 2026-08-20 の Bloomberg 報道の時点で Last-Updated は 2026-07-09 のままで、「公式未確認」と書けた）。対応する公式アナウンスが `www.anthropic.com/news` にしか出ないこともある。
+  **更新日は `curl` で取った HTML の JSON-LD `"dateModified"`（ISO 日時）で記録し、前回から動いたときだけ本文を読む。** WebFetch の表示（「Updated this week」などの相対表記）は使わない。確認のたびに `<article>` の段落数・本文字数・sha256 を当日ブロックに1行で残し、`dateModified` が動いた日は前回値と突き合わせる。ハッシュは、`<article>` 内のタグを**空文字**で除いてから空白を1つに畳んだテキストで取る（タグを空白に置き換えると、本文が同じでも値が変わる）。ハッシュが動いたら本文を段落単位で読む。ハッシュはページの装飾変更でも動くので、一致＝無変更の片方向だけを信頼する（B-087採用、2026-12-13。実例: 10/30 の更新は相対表記しか残しておらず、どこが変わったかを特定できなかった）。 報道が先行したときは報道の日付と Last-Updated を突き合わせ、一次に反映済みかを判定する（実例: 2026-08-20 の Bloomberg 報道の時点で Last-Updated は 2026-07-09 のままで、「公式未確認」と書けた）。対応する公式アナウンスが `www.anthropic.com/news` にしか出ないこともある。
   ⚠️ `support.claude.com` と同じ記事 ID（15425996）を共有し、内容が重なる。**別ソースとして二重に登録しない**
 
 ### Claude Blog（製品側発表）
@@ -138,14 +162,16 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 ### OpenAI Blog / News
 - URL: https://openai.com/news
 - RSS URL（休止中）: https://openai.com/news/rss.xml
-- 検索キーワード（WebSearch用）: 以下4本をすべて実行する（B-058採用、B-030 を統合、2026-10-19）
+- URL（副・ポリシー）: https://openai.com/policies/usage-policies/ （B-091採用、2026-12-13。週1回、ページの「Effective date」の値を控える）
+- 検索キーワード（WebSearch用）: 以下5本をすべて実行する（B-058採用、B-030 を統合、2026-10-19。5本目は B-091採用で週1回）
   - `OpenAI announcement <前日の日付（例: October 18 2026）>`（前日の発表。日付を含む形を毎日1本は必ず実行する）
   - `OpenAI announcement release 2026`（新モデル・新プロダクト系）
   - `OpenAI Preparedness Framework capability threshold 2026`（Preparedness の閾値到達）
   - `OpenAI safety model access restriction 2026`（安全性を理由にした提供制限）
+  - `OpenAI usage policies update effective 2026`（Usage Policies の改定。週1回）
 - 取得方法: WebSearch
 - フィード本文: 要約のみ（タイトル・説明・URL）。詳細が必要な場合は記事URLをWebFetchで追加取得
-- 注目点: 新モデル発表（GPT-5等）、DevDay、ポリシー変更、大型機能発表、パートナーシップ。**Preparedness Framework の閾値到達とそれに伴う提供制限（提供対象の限定・gating）**（B-058採用、2026-10-19）
+- 注目点: 新モデル発表（GPT-5等）、DevDay、ポリシー変更、大型機能発表、パートナーシップ。**Usage Policies の改定（公表日・発効日・対象サービス。特にゲートウェイ・ルーター・再販の条件）。公表を検出した日に、発効日を注目スケジュールへ入れる**（B-091採用、2026-12-13。実例: 10/21 公表・11/20 発効の改定を32版のダイジェストが載せなかった）。**Preparedness Framework の閾値到達とそれに伴う提供制限（提供対象の限定・gating）**（B-058採用、2026-10-19）
 - 頻度: 毎日確認
 - 備考: RSS/WebFetch ともに403が2026-04-02以降継続中（2026-04-14時点）。WebSearch をプライマリに変更。RSS復旧時は取得方法を `RSS → WebSearch` に戻すこと。WebFetch可能な二次ソースとして `https://techcrunch.com/tag/openai/` を補完利用可（2026-07-08疎通確認・B-011）。theverge.com はWebFetch不可
   **`openai.com/index/` 配下はオリジン403で本文が読めないため、安全性系の公表は検索語彙の網羅性がそのまま検出可否を決める。キーワードを減らさないこと**（B-058採用、2026-10-19。実例: 9/1 の Astra の Critical サイバー閾値到達を 09-02・09-03 の2セッションが検出できなかった）。安全性系で拾うのは**モデルの提供対象・提供条件・利用制限が変わるもの**に限り、評価手法や解釈可能性の研究発表は対象外にする。日付入りの検索語はインデックス反映のラグを受けるので、年だけの語と併用する（B-030）
@@ -161,12 +187,12 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
   ⚠️ **system card 専用で、価格・コンテキスト長・API 仕様は載らない**（それらは `developers.openai.com/api/docs/models/<id>` と料金ページで見る）
 
 ### OpenAI Alignment / Misalignment Reports
-- URL（一覧）: https://alignment.openai.com/misalignment-reports/
+- URL（一覧）: https://openai.com/safety-alignment/misalignment-reports/ （B-092採用、2026-12-13。旧 `alignment.openai.com/misalignment-reports/` は 308 で転送される）
 - 取得方法: WebFetch（疎通確認 2026-09-18）→ 失敗時 WebSearch
 - 注目点: 訓練・評価中に観測されたミスアライメント事案の個別レポート、対象モデル（未公開の内部モデルを含む）、報告フレームワークの基準変更
 - 頻度: 毎日確認
 - 備考: B-075採用（2026-10-19）。OpenAI は 2026-09-16 に報告フレームワークを公開し、事案レポートを続けて出している。登録済みの OpenAI 系ソースはこの公表を扱わない（未登録の間、9/25 付の3本を3日遅れで検出した）。
-  ⚠️ **`openai.com` はオリジン403だが `alignment.openai.com` は到達できる。** 同じ企業でもホスト単位で可否が違う。
+  ⚠️ **2026-11-23 に一覧が `openai.com` 配下へ移った。`openai.com` が読めない日は一覧も読めない**ので、そのときは WebSearch に倒す。個別レポートの href は `/safety-alignment/misalignment-reports/<slug>/` の形になった。`curl -L` は転送を黙って辿るので、200 だけを見ると移設に気づかない（B-092採用、2026-12-13）。
   一覧は個別レポートへのリンク集なので、件数を固定せず href つきで全件挙げさせる。
   ⚠️ **一覧の表は観測日（左の日付列）の降順で並び、掲載日順ではない。** 最上位の比較では新着が出ない（`fetch-flow.md`「日付降順ページの差分判定」は使わない）。表の `First posted` 列を全行読み、前回チェック日以降の値を持つ行を新着とする。列順は `タイトル | 観測日 | First posted | Last updated` で、観測日が2つある行（`6/19/26 , 6/20/26`）があるので、列位置ではなく日付の個数で区切る。取得は curl 1回で足りる（B-085採用、2026-10-20。実例: 10/2・10/9・10/15 掲載の計10本を、観測日が古いため表の中ほどにあって検出できていなかった）
 
@@ -200,14 +226,17 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
   ⚠️ **同名系列でも告知が分かれ、期限が違う**（例: `gpt-4o-mini-transcribe-2025-03-20` は 2027-01-20、`gpt-4o-mini-transcribe` は 2027-02-26）。型番ごとに期限と移行先を写す。
   ⚠️ **API 側の期限だけを扱う。** ChatGPT 側のモデル退役は載らないので「ChatGPT & Codex Changelog」で見る（例: o3 は ChatGPT から 8/26 に退役したが、API の `o3-2025-04-16` は 12/11 まで残る）
   最上位の告知（`YYYY-MM-DD: 見出し`）を毎日 `.last-check-state.md` の当日ブロックに1行で残す（B-085採用、2026-10-20）
+  **見出しの比較だけでは足りない**（B-090採用、2026-12-13）。ページには「Upcoming deprecations」のモデル表と、その下の「Feature and endpoint deprecations」表がある。どちらも `curl` 1回とタグ除去で全行取れる（モデル表の列は `Shutdown date | Affected model | … | Notice date`）。毎日、**両方の表の全行について停止日の値そのものを前日の記録と比べる**。新しい告知の見出しが無くても、行の追加（11/18 告知・2027-01-11 停止の例）と停止日の前倒し（Self-serve fine-tuning が 2027-01-06 から 12/15 へ。Notice date は変わらなかった）が起きる。注目スケジュールへの写し方は `output-style.md`「注目スケジュールの引き直し」に従う
 
 ### ChatGPT Release Notes
 - URL: https://help.openai.com/en/articles/6825453-chatgpt-release-notes
-- 検索キーワード（WebSearch用）: `ChatGPT release notes new features 2026`
+- URL（副・広告プロダクト）: https://help.openai.com/en/collections/20001223 （ChatGPT Ads のコレクション。B-078採用、2026-12-13）
+- 検索キーワード（WebSearch用）: `ChatGPT release notes new features 2026` / `ChatGPT ads sponsored agents 2026` / `ChatGPT ads plan availability 2026`
 - 取得方法: WebSearch → WebFetch
 - 注目点: ChatGPTの新機能（Canvas、Deep Research、Memory、Voice Mode等）、UI変更、プラン別機能開放（Plus/Pro/Team/Enterprise）、モバイル対応
 - 頻度: 毎日確認
 - 備考: WebFetch 403が2026-04-02以降継続中（2026-04-14時点、help.openai.com 配下は Sora release notes 含め全滅を2026-07-08に再確認）。WebSearch をプライマリに変更。ChatGPTアプリ更新は下の **ChatGPT & Codex Changelog**（`learn.chatgpt.com/docs/changelog`）にも載ることがある（例: ChatGPT for iOS）ため併読すること
+  **広告プロダクト（ChatGPT Ads・Sponsored Agents）とプラン別の広告の有無も追う**（B-078採用、2026-12-13）。広告は release notes に載らず、ヘルプの広告コレクションに出る（実例: 9/16 の Sponsored Agents を4日遅れで把握した）。週1回、コレクションの記事一覧を読む。コレクションは 2026-12-13 に `curl` 200 を確かめた。WebFetch で読めない日は `site:help.openai.com` 付きの WebSearch で本文相当が返る。⚠️ 拾うのは**プラン別の機能差分と課金形態の事実**で、広告倫理の議論は `interests/ai-tools.md` の除外のままにする
 
 ### ChatGPT & Codex Changelog
 - URL: https://learn.chatgpt.com/docs/changelog
@@ -225,9 +254,9 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
   2026-09-14 に到達が回復し、以後は RSS で毎日本文を取得できているので RSS を一次にした（`fetch-flow.md`「復旧チェック」手順2の扱い。B-070採用、2026-10-19）。
 
 ### Gemini API Changelog
-- URL: https://ai.google.dev/gemini-api/docs/changelog
-- URL（本文・軽い）: https://ai.google.dev/gemini-api/docs/changelog.md.txt
-- URL（副・料金）: https://ai.google.dev/gemini-api/docs/pricing
+- URL: https://aistudio.google.com/docs/changelog （B-088採用、2026-12-13。旧 `ai.google.dev/gemini-api/docs/changelog` は 301 で転送される）
+- URL（副・料金）: https://aistudio.google.com/docs/pricing
+- URL（副・退役）: https://aistudio.google.com/docs/deprecations
 - 検索キーワード（WebSearch用）: `Gemini API changelog GA preview 2026`
 - 取得方法: WebFetch（疎通確認 2026-08-03、2026-08-26 再確認）→ 失敗時 WebSearch
 - 注目点: Gemini モデルの GA / preview 昇格、モデル ID、**モデル別の入出力単価と導入価格の終了日（changelog では確定できないため料金ページで突き合わせる）**（B-057採用、2026-10-19）、エンドポイント廃止日
@@ -239,6 +268,9 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
   `.md.txt` は同日実測 200 / `text/markdown` / 50,430 bytes。HTML が重いときの本文取得に使える。
   **新モデルの GA / preview 昇格を changelog で検出した日は、料金ページも開く**（B-057採用、2026-10-19）。changelog のエントリはモデル ID と位置づけだけを書き、単価と期限を書かない（実例: 9/2 GA の `gemini-3.8-flash` は、料金ページで初めて「$0.75 / $3.75 が 2026-12-31 まで、2027-01-01 から $1.50 / $7.50」と確定できた）。料金ページは全モデルを1ページで扱い重いので、それ以外の日は開かない。
   `ai.google.dev` は 2026-08-02 にゲートウェイ拒否、08-03 に復旧したホスト。復旧済みという位置づけは台帳に残す。
+  **2026-11-04 に changelog・料金・退役の3ページが `aistudio.google.com/docs/` 配下へ 301 で移った**（B-088採用、2026-12-13）。転送先が許可ドメイン外だったため、11-04〜12-12 は Gemini API の更新を一次で確かめられなかった（11/17 の Live / TTS preview 停止、Gemini 4 の単価と導入価格の終了日を含む）。2026-12-13 に `aistudio.google.com` を許可ドメインに追加し、`curl` で3ページとも 200 を確かめた（changelog は `text/markdown` / 86,723 bytes で、見出しは `## December 11, 2026` の形の日付降順。最上位は December 11, 2026）。
+  転送先は **Markdown をそのまま返す**ので、上の備考にある `.md.txt` 版は使わない（`/docs/changelog.md.txt` は 301 で `/docs/changelog.md` へ転送され、中身は `/docs/changelog` と同じ）。`curl` で取り、`## ` の日付見出しごとに項目数を数えて前回と突き合わせる。
+  **採用後の最初のセッションは、11/4 以降の全エントリを読み直し**、未掲載の GA・退役・単価変更を拾う。退役の期限は退役ページを典拠にする。
 
 ### Google Workspace Updates Blog
 - URL: https://workspaceupdates.googleblog.com/
@@ -283,7 +315,7 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 - 備考: 2026-08-26追加（B-015 / B-032採用）。`interests/ai-tools.md` のオープンソース／ローカルLLMの一次。判定手順の本文は `fetch-flow.md`「オープンウェイトの公開判定は org 一覧から入る」。
   ① org の作成日降順一覧（`limit` 10以上）を取り、**前回記録したリポジトリ ID の集合に無いものを、名前と日付を問わず全て見る**（B-079採用、2026-10-20） ② 候補の個別 API で `private` / `gated` / safetensors / license を確定する ③ ①に該当が無いときに限り「未公開」。
   ⚠️ **製品名から ID を推測して 401 / 404 を「未公開」の根拠にしない。** HF の 401（`Invalid username or password.`）は「非公開」ではなく「その ID が存在しない」場合にも返る。2026-08-26 再実測: `Qwen/Qwen3.8-Max` は 401、org 一覧には公開済みの `Qwen/Qwen3.8-2.4T-A95B` がある。
-  対象 org（登録ベンダーから機械的に導く。ベンダー登録が増えたらこの列を更新する）: `Qwen` / `moonshotai` / `deepseek-ai` / `meta-models` / `mistralai` / `zai-org` / `openai` / `google`
+  対象 org（登録ベンダーから機械的に導く。ベンダー登録が増えたらこの列を更新する）: `Qwen` / `moonshotai` / `deepseek-ai` / `meta-models` / `mistralai` / `zai-org` / `openai` / `google` / `Amazon-FMR`（B-097採用、2026-12-13。AWS は kit の利用ツールなので登録ベンダーとして扱う。実例: `Amazon-FMR/Ergo` は作成 11/23 で、二次が 12/1 に報じるまで検出できなかった。2026-12-13 時点の一覧は `Ergo` と派生3件の計4件）
   第三者量子化（`-GGUF` / `-AWQ` / `-MLX` 等）の存在を公開の根拠にしない。当初のゲートウェイ拒否は 2026-08-03 に解消済みで、許可リスト待ちではない。
 
 ### GitHub Copilot CLI Releases
@@ -296,14 +328,17 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
   安定版が数日〜2週間ぶりに出たときは、その間の pre-release の破壊的変更が1版にまとまる。リリース本文は要約させず全件列挙させ、該当する変更は「新機能」に混ぜず「破壊的変更」として書く（B-074。実例: 9/16 の `v1.0.85` で `copilot plugins list --json` の出力が配列に変わり、`--kind` / `--scope` が削除された）
 
 ### GitHub Copilot Changelog（github.blog）
-- URL: https://github.blog/changelog/
-- URL（Copilot ラベル）: https://github.blog/changelog/label/copilot/
+- URL: https://blog.github.com/changelog/ （B-096採用、2026-12-13。旧 `github.blog/changelog/` は 301 で転送される）
+- URL（Copilot ラベル）: https://blog.github.com/changelog/?label=copilot
+- RSS URL（補助・全ラベル）: https://blog.github.com/changelog/feed/
 - 検索キーワード（WebSearch用）: `GitHub Copilot changelog update 2026`
 - 取得方法: WebFetch（Copilot ラベル URL）→ 失敗時 WebSearch
 - 注目点: Copilot App / CLI / 対応モデル追加（Fable 5 GA 等）の大型アップデート、**および `GitHub Copilot weekly releases — <月日>` のまとめエントリ**（B-052採用、2026-10-19）。公式一次ソースの中で最速の傾向
 - 頻度: 毎日確認
 - 備考: 2026-06-05〜06-10 の改善メモで3回提案され採用（B-002、2026-06-10）。2026-07-29〜08-03 はゲートウェイ拒否だったが **08-04 に復旧し WebFetch 一次へ復帰**（B-023採用、2026-08-06）。08-04 の復旧直後に Copilot からの Gemini 2.5 Pro / Gemini 3 Flash 廃止と Enterprise teams model policy targeting を検出しており、**WebSearch 運用では取りこぼしていた項目が一次取得で拾えている**。08-06 に本文取得を再確認（最上位は 8/4 の Billing Preview app 退役）。ラベル URL のほうが Copilot 項目に絞れるので一次はそちらを使う
   **weekly releases のまとめエントリは、VS Code / Visual Studio / JetBrains / Copilot CLI の各リリース内容を集約しており、個別の changelog エントリにも各リポジトリの releases にも載らない項目を含む。** IDE 側の変更を拾う唯一の経路なので、まとめエントリは必ず本文まで開く（B-052）
+  **2026-12-02 に `github.blog/changelog/` が 301 で `blog.github.com/changelog/` へ移った**（B-096採用、2026-12-13）。転送先が許可ドメイン外だったため、12-02〜12-12 は一次を読めなかった。2026-12-13 に `blog.github.com` を許可ドメインに追加し、`curl` で一覧と Copilot ラベルの 200 を確かめた（最上位は 12/12）。**採用後の最初のセッションは、12/2 以降の Copilot ラベルの全エントリを読み直す。**
+  RSS（`/changelog/feed/`）は 200 / `application/rss+xml` だが、**全ラベルの直近10件しか入らない**（ラベル別の feed URL も同じフィードへ転送される）。1日に10件を超える日は取りこぼすので、一次は Copilot ラベルの HTML にし、RSS は見出しの照合に使う。個別記事の URL（`/changelog/2026-…`）が同じ転送を受けるかは未測定
 
 ### Windows Command Line ブログ（Intelligent Terminal）
 - URL: https://devblogs.microsoft.com/commandline/
@@ -313,6 +348,19 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 - 備考: B-042採用（2026-10-19）。未登録だったため Intelligent Terminal 0.2（8/10）を13日間検出できなかった。
   **GitHub Copilot Changelog では代替できない。** Intelligent Terminal は Copilot 以外のエージェント（OpenCode など）を載せる側の製品で、`github.blog/changelog` には載らない。
   ⚠️ **AI / エージェント関連に限って取り上げる。** PowerToys・WSL・Run ダイアログなど AI と関係のない Windows ツールの記事が過半を占める（実例: 8/25 の PowerToys 0.101）。最上位が動いても AI と無関係なら載せない
+
+### Cloudflare（エージェント実行基盤）
+- URL（発表）: https://blog.cloudflare.com/
+- RSS URL: https://blog.cloudflare.com/rss/
+- URL（製品 changelog）: https://developers.cloudflare.com/changelog/
+- 検索キーワード（WebSearch用）: `Cloudflare AI agent browser sandbox <月> 2026` / `Cloudflare Workers MCP <月> 2026`
+- 取得方法: RSS（ブログ）→ WebFetch（changelog）→ WebSearch
+- 注目点: エージェント向けブラウザとサンドボックス実行環境の提供開始と料金、既存の Playwright / Puppeteer / CDP / MCP 統合との互換性、Workers 上の MCP サーバー機能、Workers AI のモデル追加
+- 頻度: 週1回確認
+- 備考: B-043採用（2026-12-13）。未登録だったため、8/6 公開の Kitesurf（エージェント専用のブラウザランタイム）を18日間検出できなかった。
+  2026-12-13 実測（`curl`）: ブログ RSS 200 / `application/rss+xml`、changelog の HTML 200。提案時（8/24）は両ホストとも許可ドメイン外だったが、現在は届く。
+  ⚠️ **AI エージェント基盤に限って取り上げる。** ブログはネットワーク・セキュリティ・DDoS レポートが過半を占める。
+  ⚠️ changelog の RSS（`/changelog/rss/index.xml`）は約10MB・1,616件あるので使わない。HTML の一覧を読む。
 
 ### OpenAI Codex CLI Releases
 - URL（一次）: https://github.com/openai/codex/releases
@@ -335,16 +383,18 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 - 備考: 2026-07-08追加（B-011）。ニュース速報性は低いが、Codex Remote等の新機能の詳細解説が出る場所。大型発表時は必ず確認
 
 ### xAI / Grok Release Notes
-- URL: https://docs.x.ai/developers/release-notes （B-084採用、2026-10-21）
+- URL: https://docs.grok.com/developers/release-notes （B-095採用、2026-12-13。旧 `docs.x.ai/developers/release-notes` は 301 で転送される）
+- URL（本文・軽い）: https://docs.grok.com/developers/release-notes.md
 - 検索キーワード（WebSearch用）: `xAI Grok release update 2026` / `Grok new features 2026`
 - 取得方法: WebFetch → 失敗時 WebSearch
 - 注目点: Grok新バージョン、Custom Skills等の機能追加、API変更、料金変更
 - 頻度: 毎日確認
 - 備考: **疎通未確認の宿題ソース**（2026-05-28〜06-03で複数回改善メモに記録）。次回ダイジェスト生成時にWebFetch疎通を試行し、結果に応じて取得方法欄を更新すること。`x.ai/build/changelog` は 2026-06-07 のメモで一次ページと確認済み（B-005採用）。WebFetch失敗時はWebSearch運用（Musk の X 投稿で予告 → 公式ドキュメントで詳細確認のパターンが多い）
   疎通の宿題は解消した。`docs.x.ai` は 2026-10-19 にゲートウェイ拒否が解消し、日付つきの本文を取得できた（10-19〜10-21 の3日続けて確認）。WebSearch 運用では 10/14 の版更新・退役を5日間検出できていなかった。旧候補の `x.ai/news`・`x.ai/build/changelog` はオリジン403で、許可リストに足しても読めないので URL から外した（B-084採用、2026-10-21）
+  **2026-12-01 に `docs.x.ai` が 301 で `docs.grok.com` へ移った**（B-095採用、2026-12-13）。転送先が許可ドメイン外だったため、12-01〜12-12 は一次を読めなかった。2026-12-13 に `docs.grok.com` を許可ドメインに追加し、`curl` で HTML と `.md` 版（`text/markdown` / 20,225 bytes）の 200 を確かめた。`.md` 版の見出しは `## November` のような月単位で、その下に `### 項目名` が並ぶ（最上位は `## November` の `grok-build-0.1 end of life`）。**日付ではなく、月ごとの `### ` 見出しの集合を前回と比べる。** 同じ移設で Cursor は製品名を Grok Build に改めたと告知している。`cursor.com` 側の URL は、転送を検出してから扱う
 
 ### Google DeepMind Blog / Google Research
-- URL: https://deepmind.google/discover/blog/
+- URL: https://deepmind.google/blog/ （旧 `/discover/blog/` は 301 で転送される。B-092採用の関連、2026-12-13）
 - RSS URL（休止中）: https://research.google/blog/rss
 - 検索キーワード（WebSearch用）: `Google DeepMind Gemini research 2026`
 - 取得方法: WebSearch
@@ -358,6 +408,7 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 - 取得方法: WebFetch → WebSearch
 - 注目点: Workspace管理者向けリリース予定一覧。ロードマップに相当
 - 頻度: 週1〜2回確認（更新頻度が低いため）
+- 備考: 2026-11-23 以降、この URL は 301 で `knowledge.workspace.google.com/admin`（管理者向けヘルプのトップ）へ転送される。**リリースカレンダーそのものの移設先は特定できていない。** 許可ドメインに `knowledge.workspace.google.com` を 2026-12-13 に追加した。移設先のページを見つけたら URL を差し替える。それまでは WebSearch（`Google Workspace release calendar <月> 2026`）で確かめる（B-092採用の関連、2026-12-13）
 
 ### Cursor Changelog
 - URL（優先）: https://cursor.com/changelog
@@ -385,12 +436,43 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
   **changelog との役割が違う**: changelog RSS 全50件を全文検索して `Opus 5` 0件 / `GPT-5.6` 0件 / `Sonnet 5` 0件 / `Zero Data Retention` 0件。**モデル提供開始告知はフォーラム側にしか出ない**（例: `Claude Opus 5 now available!` 2026-07-24）。changelog だけでは「Cursor で Opus 5 が使えるようになった」を取り逃す。
   ⚠️ カテゴリIDは **11**。`/c/announcements/8.rss` は 301 で `/c/support/help/8.rss` に転送され Help カテゴリが 200 で返るため、バイト数だけ見ると成功に見える。IDは https://forum.cursor.com/categories.json で確認できる。
 
+### Meta AI / Muse
+- URL（発表）: https://ai.meta.com/blog/
+- URL（開発者ブログ）: https://dev.meta.ai/resources/blog
+- URL（製品）: https://dev.meta.ai/products/muse-code ・ https://dev.meta.ai/products/meta-model-api
+- URL（ドキュメント）: https://dev.meta.ai/docs/muse-code
+- URL（重み公開）: https://huggingface.co/api/models?author=meta-models&sort=createdAt&direction=-1&limit=10
+- 検索キーワード（WebSearch用）: `Meta Muse Code release <月> 2026` / `Meta Muse Spark model release <月> 2026`
+- 取得方法: WebFetch（ブログ一覧2本）→ WebSearch。重み公開は Hugging Face 項の手順
+- 注目点: Muse Code（ターミナル型コーディングエージェント）の更新と提供形態、Meta Model API の料金ティアとデータ利用条件、Muse Spark / Ember / Glimmer 系の新版
+- 頻度: 毎日確認
+- 備考: B-037採用（2026-12-13）。未登録だったため、8/5 公開の Muse Code を11セッション検出できなかった。以後も Muse Ember（11/9）や Ember 1.1（12/8）を二次だけで載せている。
+  2026-12-13 実測（`curl`）: 上の5 URL はすべて 200。提案時（8/17）は3ホストとも許可ドメイン外だったが、現在は届く。`ai.meta.com/blog/` と `dev.meta.ai/resources/blog` は HTML に記事リンクが入っている。
+  ⚠️ **RSS は無い**（`ai.meta.com/blog/rss/` はトップへ転送される）。一覧の href の集合を `.last-check-state.md` に残し、前回との集合差分で新着を判定する（B-079 と同じ軸）。
+  ⚠️ **料金専用の URL は特定できていない**（`dev.meta.ai/pricing`・`/docs/pricing` は 404）。単価は Meta Model API の製品ページとモデル別ページ（`dev.meta.ai/models/<slug>`。例: `/models/muse-ember`）で確かめる。同じモデルに標準と Contributor（入出力を学習に使わせる代わりに安い）の2ティアがあるので、どちらの値かを書く。
+  `research.meta.ai/blog/` は 308 でトップへ戻るので、研究側の一覧には使わない。
+  掲載節: `## Cursor / xAI / Devin / その他エージェント`（ビューアのカテゴリでは「Cursor / xAI」に入る）。
+
+### DeepSeek
+- URL（料金）: https://api-docs.deepseek.com/quick_start/pricing/
+- URL（更新履歴）: https://api-docs.deepseek.com/updates/
+- URL（重み公開）: https://huggingface.co/api/models?author=deepseek-ai&sort=createdAt&direction=-1&limit=10
+- 検索キーワード（WebSearch用）: `DeepSeek API pricing change <月> 2026` / `DeepSeek V4 release weights <月> 2026`
+- 取得方法: WebFetch（更新履歴・料金）→ WebSearch。重み公開は Hugging Face 項の手順
+- 注目点: 新チェックポイントの重み公開、API 料金の改定とその発効日時、context と output の上限
+- 頻度: 毎日確認（更新履歴）。料金ページは、更新履歴が料金に触れた日と週1回
+- 備考: B-036採用（2026-12-13）。未登録だったため、8/13 告知・8/16 発効の値上げ（最大 1,100%）を発効当日まで検出できなかった。値上げは changelog 型のソースには載らないので、料金ページを別に見る。
+  2026-12-13 実測（`curl`）: 料金 200、更新履歴 200（最上位は `Date: 2026-11-13`）。提案時（8/16）は許可ドメイン外だったが、現在は届く。末尾のスラッシュが無い URL は 302 でスラッシュつきへ転送される。
+  更新履歴は `Date: YYYY-MM-DD` の日付降順なので、`fetch-flow.md`「日付降順ページの差分判定」に従う。料金は `fetch-flow.md`「料金ページの差分判定」に従う。
+  同じ型の欠落が他のオープンウェイト系ベンダー（Moonshot / Z.ai / MiniMax）にもある。足すときは本項と同じ3点（料金・更新履歴・重み公開）で1項にまとめる。
+  掲載節: `## Cursor / xAI / Devin / その他エージェント`。
+
 ### Orca（Stably AI・エージェント開発環境）
 - URL（一次）: https://github.com/stablyai/orca/releases
 - RSS URL: https://github.com/stablyai/orca/releases.atom
-- URL（見出しつきの要約）: https://www.onorca.dev/changelog
+- URL（見出しつきの要約）: https://orca.dev/changelog （B-089採用、2026-12-13。旧 `www.onorca.dev/changelog` は 307 で転送される）
 - 検索キーワード（WebSearch用）: `Orca ADE Stably AI release 2026`
-- 取得方法: RSS（releases.atom）→ WebFetch（GitHub releases）→ WebFetch（onorca.dev/changelog）→ WebSearch
+- 取得方法: RSS（releases.atom）→ WebFetch（GitHub releases）→ WebFetch（orca.dev/changelog）→ WebSearch
 - 注目点: デスクトップ版 `vX.Y.Z` の新機能、対応エージェントの追加（Claude Code / Codex / Cursor CLI など）、エージェント連携の破壊的変更、`orca` CLI、SSH リモート実行
 - 頻度: 毎日確認
 - 備考: 2026-10-14 追加（kit 指示）。複数のコーディングエージェントを git worktree ごとに並列実行するデスクトップアプリで、kit が作業環境として使っている。GitHub `stablyai/orca`（MIT）。
@@ -400,6 +482,7 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
   ⚠️ **Atom の `<updated>` は公開時刻ではなく最終編集時刻である**（例: `v1.4.223` は公開 10/8 22:09Z、`<updated>` は 10/9 01:15Z）。新着は日付ではなく、前回記録した版番号より上にある版で判定する（B-082 と同じ軸）。
   ⚠️ **1版の本文が最大約18万字と重い**（`v1.4.224` は 181,876 字）。WebFetch では先頭しか読めないので、版番号は Atom から取り、要約は `onorca.dev/changelog` の見出しと箇条書きを使う。
   ⚠️ **`onorca.dev/changelog` は間引きされた要約である。** 2026-10-14 時点で `1.4.222`（10/7）が載っていない。版の有無は GitHub で判定し、changelog は見出しを取る用途に限る。個別ページは `/changelog/1-4-224` 形式。
+  **2026-11-16 に要約ページが `orca.dev/changelog` へ移った**（B-089採用、2026-12-13）。旧 `www.onorca.dev/changelog` は 307 で `orca.dev/changelog?__orca_moved=1&` へ転送される。上の備考の `onorca.dev/changelog` は `orca.dev/changelog` に読み替える。2026-12-13 に `orca.dev` を許可ドメインに追加し、`curl` 200 を確かめた（最上位は December 12, 2026 の `1.4.308`）。307 は一時的な転送だが、クエリがドメイン移転を示すので URL を先に改めた。
   リリース間隔は1〜2日に1版（10/2〜10/10 で6版）。`onorca.dev` に RSS は無い（`/rss.xml`・`/feed.xml`・`/changelog/rss.xml` とも 404）。`api.github.com` はクラウドでは対象外リポジトリを 403 にするので使わない。
   掲載節: `## Cursor / xAI / Devin / その他エージェント`（ビューアのカテゴリでは「Cursor / xAI」に入る）。
 

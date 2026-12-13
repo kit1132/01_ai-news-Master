@@ -14,7 +14,7 @@
 - **TypeSafe AI（Jev）**: 文章ではなく型付きの判断（分類・ルーティング・採点）を確率つきで返す「System One」モデルの API。LLM アプリの前段の判定に使えるかの観点で、料金・上限・提供状態（早期アクセスから一般提供へ）を追う（2026-10-14 追加）
 - **Aqua Voice**: 音声入力（ディクテーション）のデスクトップ・モバイルアプリ。kit の作業環境なので、新機能、対応 OS、料金、音声認識モデル（Avalon）の更新、API・CLI の変更を追う（2026-12-13 追加）
 - **音声機能（登録済みツールの横断）**: 上に挙げたツールと登録ベンダーの音声入力、音声対話、リアルタイム音声 API、文字起こし。新機能の公開、料金、対応プランと地域、退役を拾う。専用のソースは立てず、各ツールの登録ソースから拾う（`daily-sources.md`「音声機能の横断確認」。2026-12-13 追加）
-- **ChatGPT**（エンドユーザーレイヤー）: GPT-4o/GPT-5等のモデル更新、ChatGPT Plus/Pro/Team/Enterpriseのプラン変更、新機能（Canvas、Deep Research、Memory、Voice Mode等）・料金変更
+- **ChatGPT**（エンドユーザーレイヤー）: GPT-4o/GPT-5等のモデル更新、ChatGPT Plus/Pro/Team/Enterpriseのプラン変更、新機能（Canvas、Deep Research、Memory、Voice Mode等）・料金変更、**広告プロダクト（ChatGPT Ads・Sponsored Agents）とプラン別の広告の有無**（プラン選定の判断材料として料金と同じ軸で見る。B-078採用、2026-12-13）
 - **Custom GPTs / GPT Store**（カスタマイズレイヤー）: GPT Builder、Actions、GPT Storeの動向、企業向けカスタムGPT管理・共有機能
 - **OpenAI Blog / DevDay / ロードマップ**（計画レイヤー）: 未来のリリース予定、新モデル予告、ポリシー変更、モデル利用制限に直結する安全性アップデート
 - **Anthropic ↔ Harvey 提携**（月次トラッキング）: 法務 SaaS への frontier モデル展開事例。月1回程度、採用拡大・成果数値・類似事例の進展を確認する（B-010採用、2026-06-10）
