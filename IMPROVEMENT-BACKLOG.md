@@ -19,6 +19,15 @@
 
 ## 既知の取得障害
 
+- → **2026-12-14: 週次復旧チェック（月曜）を実施。復旧 2ホスト・新規の取得障害 0件・分類の変化 0件**（最終確認 2026-12-14）。WebFetch を先に当て、失敗したホストだけ `curl` で切り分けた。
+  - `openai.com`（オリジン403・2026-08-03 再分類）: WebFetch で `/news/`・`/index/vulnerability-response-with-ai/`・`/safety-alignment/misalignment-reports/` の本文を取得できた（`curl` 200）→ 復旧（2026-12-14）
+  - `help.openai.com`（403・2026-04-02〜）: WebFetch で ChatGPT release notes の本文（最上位 December 11, 2026）を取得できた（`curl` 200）→ 復旧（2026-12-14）。`daily-sources.md` の取得方法欄（OpenAI Blog / ChatGPT Release Notes の WebSearch プライマリ）は、B-084 と同じく数日続けて本文が取れるのを確かめてから戻す
+  - 12-13 に `curl` で復旧を確かめた `aistudio.google.com` / `blog.github.com` / `docs.grok.com` は WebFetch でも本文を取得できた（定着の確認）
+  - **ゲートウェイ拒否が継続（`curl` 000・agent-proxy connect_rejected・最終確認 2026-12-14）**: `feeds.feedburner.com` / `modelcontextprotocol.io` / `claude.dev` / `www.geekwire.com` → 回避策: 従来どおり
+  - `x.ai`: オリジン403継続（`curl` HTTP 403・最終確認 2026-12-14）。xAI は `docs.grok.com` で読む
+  - `support.claude.com/en/articles/12138966-release-notes`: 302 → `claude.com/changelog` のまま（B-098）
+  - `support.google.com/a/table/7702199`: 301 → `knowledge.workspace.google.com/admin` のまま（移設先は未特定）
+  - `github.com` の releases（Copilot CLI / Codex / Orca）は `curl` 403 だが WebFetch で本文を取得できており障害ではない
 - → **2026-12-13: 新規の取得障害 0件・復旧 9件**（最終確認 2026-12-13）。朝の実行のあと、kit が許可ドメインを追加し、同日の再構成で本文を取得した。いずれも `curl` での確認で、WebFetch は 12-14 の週次復旧チェックで確かめる。`support.claude.com` の release notes は 302 → `claude.com/changelog` のまま（B-098）
   - `aistudio.google.com`（B-088）/ `blog.github.com`（B-096）/ `docs.grok.com`（B-095）/ `orca.dev`（B-089）/ `darioamodei.com`（B-099）: ゲートウェイ拒否 → 復旧（2026-12-13）
   - `api-docs.deepseek.com`（B-036）/ `dev.meta.ai`・`ai.meta.com`（B-037）/ `blog.cloudflare.com`（B-043）: ゲートウェイ拒否 → 復旧（2026-12-13）
