@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import subprocess
@@ -223,24 +224,42 @@ def report(paths: list[Path]) -> int:
     return 1 if failed else 0
 
 
+def write_hook_json(payload: dict) -> None:
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False) + "\n")
+
+
 def run_hook() -> int:
     raw = sys.stdin.read()
     if not raw.strip():
+        write_hook_json({"permission": "allow"})
         return 0
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError:
+        write_hook_json({"permission": "allow"})
         return 0
     tool_input = payload.get("tool_input") or {}
     command = tool_input.get("command") or tool_input.get("cmd") or ""
     if not isinstance(command, str):
+        write_hook_json({"permission": "allow"})
         return 0
     if not re.search(r"\bgit\s+(commit|push)\b", command):
+        write_hook_json({"permission": "allow"})
         return 0
-    code = report(hook_targets(command))
+    with contextlib.redirect_stdout(sys.stderr):
+        code = report(hook_targets(command))
     if code != 0:
-        print("不一致のままコミット・push しない。対象行を直してからやり直す。", file=sys.stderr)
+        message = "不一致のままコミット・push しない。対象行を直してからやり直す。"
+        print(message, file=sys.stderr)
+        write_hook_json(
+            {
+                "permission": "deny",
+                "user_message": message,
+                "agent_message": message,
+            }
+        )
         return 2
+    write_hook_json({"permission": "allow"})
     return 0
 
 
