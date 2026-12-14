@@ -1487,13 +1487,20 @@
       const name = catOf(slug)?.name || '';
       return name && name !== text ? name : '';
     }
-    // 英字の語は単語の途中に当てない（ForCausalLM の Orca、curiosity の iOS、MiniMaxAI の xAI を拾わない）
+    // 英字の語は単語の途中にも続きにも当てない
+    // （ForCausalLM の Orca、curiosity の iOS、MiniMaxAI の xAI、
+    // workspaceIndependent の Workspace を拾わない）
     let catItemRe = null;
     function catKeywordRes() {
       if (!catItemRe) {
-        catItemRe = Object.entries(CAT_ITEM_KW).map(([slug, kws]) => [slug, kws.map((kw) => (
-          new RegExp(`${/^[A-Za-z]/.test(kw) ? '(?<![A-Za-z])' : ''}${escapeRe(kw)}`, 'i')
-        ))]);
+        catItemRe = Object.entries(CAT_ITEM_KW).map(([slug, kws]) => [slug, kws.map((kw) => {
+          const latin = /^[A-Za-z]/.test(kw);
+          const latinEnd = /[A-Za-z]$/.test(kw);
+          return new RegExp(
+            `${latin ? '(?<![A-Za-z])' : ''}${escapeRe(kw)}${latinEnd ? '(?![A-Za-z])' : ''}`,
+            'i',
+          );
+        })]);
       }
       return catItemRe;
     }

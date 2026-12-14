@@ -37,6 +37,12 @@ test('英字の語は単語の頭なら当たる', () => {
   assert.deepEqual(catClassifySlugs('AgentsView が履歴を集める'), ['cursor']);
 });
 
+test('英字の語は単語の続きには当てない', () => {
+  assert.ok(!catClassifySlugs('設定に workspaceIndependent: true を書いた').includes('google'), 'workspaceIndependent を Workspace と読んだ');
+  assert.ok(catClassifySlugs('Google Workspace の Sheets canvas').includes('google'), 'Google Workspace が外れた');
+  assert.ok(catClassifySlugs('GPT-6.2 Astra を選んだ').includes('openai'), 'GPT- の接頭辞が外れた');
+});
+
 // --- 同点の扱い（2カテゴリまで） ---
 test('同点が2カテゴリなら両方を返す', () => {
   assert.deepEqual(catClassifySlugs('Copilot Studio の GA 期日。GitHub Copilot ハーネスは未反映').sort(), ['github-copilot', 'studio']);
@@ -195,4 +201,46 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 });
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
+});
+
+// --- 2026-12-08: workspaceIndependent が Workspace に当たり、Copilot CLI ハイライトが消える ---
+// Copilot CLI + MCP + workspaceIndependent の 3 同点で空になり、見出しは Studio 専用なので
+// GitHub Copilot のその日が丸ごと無くなる。Workspace は単語の続きに当てない。
+const DAY1208_CLI = `# AI News Daily Summary — 2026-12-08
+
+## 今日のハイライト
+
+### 3. [破壊的変更+新機能] GitHub が Copilot CLI \`v1.0.122\` で、組織が allow-all モードを許せる条件をサンドボックス強制ありに絞った — 組織ポリシーで allow-all を開けていても、サンドボックスなしでは使えなくなった
+
+**要点**: GitHub が 12/7 公開の Copilot CLI 安定版 \`v1.0.122\` で、組織ポリシーが allow-all モードを許可できるのを「サンドボックスの強制が必須になっている場合」に限った。
+
+**詳細**:
+- MCP: 設定に \`workspaceIndependent: true\` を書いたローカル MCP サーバーは、ワークスペースをまたいでツールを速く使える
+- 認証: Entra のサインインが期限前に拒否されたとき、次のリクエストで自動更新する
+
+## カテゴリ別まとめ
+
+### Microsoft / Copilot Studio / M365 / GitHub
+
+- **Copilot CLI \`v1.0.122\`**（ハイライト3参照）
+- [新機能] **Link to Fabric の監視ダッシュボード** — Power Apps の Link data ページから開く
+`;
+
+test('workspaceIndependent では Copilot CLI ハイライトが GitHub Copilot から消えない', () => {
+  const hl = DAY1208_CLI.slice(DAY1208_CLI.indexOf('### 3.'), DAY1208_CLI.indexOf('## カテゴリ別まとめ'));
+  assert.ok(catClassifySlugs(hl).includes('github-copilot'), 'Copilot CLI が GitHub Copilot の語に当たらない');
+  assert.ok(!catClassifySlugs(hl).includes('google'), 'workspaceIndependent が Google へ漏れた');
+  assert.ok(has(DAY1208_CLI, 'github-copilot', 'Copilot CLI'), 'GitHub Copilot ページから Copilot CLI が消えた');
+  assert.ok(!has(DAY1208_CLI, 'google', 'Copilot CLI'), 'workspaceIndependent で Gemini ページへ漏れた');
+  assert.ok(has(DAY1208_CLI, 'studio', 'Link to Fabric の監視ダッシュボード'), 'Studio の Power Apps 項目が消えた');
+});
+
+test('実データ 12-08: Copilot CLI が GitHub Copilot に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-08');
+  assert.ok(has(md, 'github-copilot', 'Copilot CLI'), '12-08 の github-copilot から Copilot CLI が消えた');
+  assert.ok(!has(md, 'google', 'Copilot CLI'), '12-08 の Copilot CLI が Gemini へ漏れた');
+  assert.ok(has(md, 'studio', 'Link to Fabric の監視ダッシュボード'), '12-08 の studio から Fabric が消えた');
+  assert.ok(has(md, 'claude', 'claude.ai の Sonnet 4.6 は本日外れる'), '12-08 の claude から Sonnet 退役が消えた');
 });
