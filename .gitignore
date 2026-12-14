@@ -2,3 +2,4 @@
 Thumbs.db
 .claude/launch.json
 __pycache__/
+*.pyc
