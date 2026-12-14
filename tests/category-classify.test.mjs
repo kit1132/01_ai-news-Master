@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -196,3 +196,62 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
 });
+
+// --- 2026-12-04: Copilot / SharePoint / ガバナンス が一意の Copilot だと管理項目が消える ---
+// Microsoft 365 Copilot だけが CAT_HEAD_RE に当たるため、SharePoint 管理者向けの統制と
+// アクセス拒否レポートが Copilot ページにしか出ず、M365 管理のその日が空になる。
+const DAY1204_GOV = `## カテゴリ別まとめ
+
+### Microsoft 365 Copilot / SharePoint / ガバナンス
+
+- [新機能+予定] **SharePoint のエージェント統制** — SharePoint 管理者は、サイト単位でエージェントのアクセスを可視化して止められるようになる。管理者向け Governance Hub は12月に GA。
+- [新機能] **SharePoint のアクセス拒否レポートの拡張** — SharePoint 管理者は、ポリシーで拒否された操作も Actions Blocked by Policy レポートで確かめられるようになる。
+- [予定] **Teams モバイルの Facilitator で対面の会話を記録** — M365 Copilot のライセンスを持つ利用者は、Teams モバイルから対面の会話を書き起こせる。
+- [予定] **Roadmap 12/2 バッチ** — Word の Legal プラグインと GCC の Facilitator が該当する。
+
+### Anthropic / Claude
+
+- [新機能] **Claude Code 2.1.335** — 許可リストに無いローカル MCP サーバーを起動しなくなった。
+`;
+
+test('Copilot / SharePoint / ガバナンス見出しは Copilot と M365 管理の複合', () => {
+  assert.equal(catHeadingTarget('Microsoft 365 Copilot / SharePoint / ガバナンス'), '*');
+  assert.deepEqual(
+    catHeadingSlugs('Microsoft 365 Copilot / SharePoint / ガバナンス').sort(),
+    ['m365-admin', 'm365-copilot'],
+  );
+  assert.equal(catHeadingTarget('Microsoft 365 Copilot / ライセンス / ガバナンス'), '*');
+  assert.deepEqual(
+    catHeadingSlugs('Microsoft 365 Copilot / ライセンス / ガバナンス').sort(),
+    ['m365-admin', 'm365-copilot'],
+  );
+});
+
+test('ガバナンス見出しの SharePoint 管理項目は M365 管理から消えず、Facilitator は Copilot に残る', () => {
+  assert.ok(has(DAY1204_GOV, 'm365-admin', 'SharePoint のエージェント統制'), 'エージェント統制が M365 管理から消えた');
+  assert.ok(has(DAY1204_GOV, 'm365-admin', 'SharePoint のアクセス拒否レポートの拡張'), 'アクセス拒否レポートが M365 管理から消えた');
+  assert.ok(has(DAY1204_GOV, 'm365-admin', 'Roadmap 12/2 バッチ'), 'GCC Facilitator が M365 管理から消えた');
+  assert.ok(has(DAY1204_GOV, 'm365-copilot', 'Teams モバイルの Facilitator'), 'Facilitator が M365 Copilot から消えた');
+  assert.ok(!has(DAY1204_GOV, 'm365-admin', 'Teams モバイルの Facilitator'), '利用者向け Facilitator が管理へ漏れた');
+  assert.ok(!has(DAY1204_GOV, 'claude', 'SharePoint のエージェント統制'), 'SharePoint 管理が Claude へ漏れた');
+});
+
+test('実データ 12-04: SharePoint 管理項目が M365 管理に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-04');
+  assert.ok(has(md, 'm365-admin', 'SharePoint のエージェント統制'), '12-04 の m365-admin からエージェント統制が消えた');
+  assert.ok(has(md, 'm365-admin', 'SharePoint のアクセス拒否レポートの拡張'), '12-04 の m365-admin からアクセス拒否レポートが消えた');
+  assert.ok(has(md, 'm365-copilot', 'Teams モバイルの Facilitator'), '12-04 の m365-copilot から Facilitator が消えた');
+  assert.ok(!has(md, 'm365-admin', 'Teams モバイルの Facilitator'), '12-04 の Facilitator が管理へ漏れた');
+});
+
+test('実データ 12-03: Purview DSPM が M365 管理に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-03');
+  assert.ok(has(md, 'm365-admin', 'Purview の DSPM classic'), '12-03 の m365-admin から Purview DSPM が消えた');
+  assert.ok(has(md, 'm365-admin', 'Search の旧 Connector Analytics'), '12-03 の m365-admin から Connector Analytics が消えた');
+  assert.ok(has(md, 'm365-copilot', 'Cowork のローカルブラウザーの統制'), '12-03 の m365-copilot から Cowork 統制が消えた');
+});
+
