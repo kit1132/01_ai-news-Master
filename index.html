@@ -1519,6 +1519,10 @@
     function catHasKeyword(text) {
       return catKeywordRes().some(([, res]) => res.some((re) => re.test(text)));
     }
+    function catHasSlugKeyword(text, slug) {
+      const pair = catKeywordRes().find(([s]) => s === slug);
+      return !!(pair && pair[1].some((re) => re.test(text)));
+    }
     // 複数カテゴリにまたがる見出しが指すカテゴリの一覧。
     // 「Microsoft（その他）」は正規化で（その他）が落ちて何も指さなくなるので、画面の表示名（CAT_DISPLAY_MIXED）と同じ2カテゴリを返す
     const CAT_MIXED_HEAD_SLUGS = {
@@ -1630,10 +1634,15 @@
               if (slugs.includes(slug)) pieces.push(item);
             }
           } else if (target && /その他/.test(title)) {
-            // 「その他」を含む1カテゴリ専用の見出し: 別カテゴリに一意に当たる項目は、そちらにも出す
+            // 「その他」を含む1カテゴリ専用の見出し: 別カテゴリに一意に当たる項目は、そちらにも出す。
+            // 見出し側のカテゴリにも語が当たっている項目は出さない。Orca の
+            // Workspace Cleanup と Antigravity 言及が Google 2点になり、
+            // Cursor 見出しから Gemini ページへ抜けるのを防ぐ。
             for (const item of catSplitItems(body)) {
               const slugs = catClassifySlugs(item);
-              if (slugs.length === 1 && slugs[0] === slug) pieces.push(item);
+              if (slugs.length === 1 && slugs[0] === slug && !catHasSlugKeyword(item, target)) {
+                pieces.push(item);
+              }
             }
           }
           for (const p of pieces) {
