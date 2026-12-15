@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -196,3 +196,77 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
 });
+
+// --- 2026-12-15: 「オープンウェイト / その他ツール」が一意に open-weight だと Orca が消える ---
+// その他ツール が見出しの Cursor 側に当たらないと、Orca / Devin / Muse が
+// オープンウェイトへダンプされ、Orca は Antigravity と同点で Cursor へも出ない。
+// DeepSeek は Claude Opus 比較で Claude 独勝になり、Hugging Face があっても
+// オープンウェイトから消えて Claude ページへ抜ける。
+const DAY1215_DEEPSEEK = `- [新機能] **DeepSeek-V4.1-Flash-1214** — DeepSeek が \`DeepSeek-V4.1-Flash-1214\` を Web・アプリ・API に出し、重みを MIT ライセンスで Hugging Face と ModelScope に公開した（12/14）。API の呼び出し方と料金は変わらず、\`deepseek-flash\` で新版に切り替わる。
+  - 性能: Terminal-Bench 4.1 が **61.1**（前版 1017 は 39.2、GPT 6.2 Sol 61.5、Claude Opus 5.5 66.4）、OSWorld V2.1 が 83.3。エージェント評価のハーネスは Claude Code
+  - https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214`;
+const DAY1215_ORCA = `- [新機能] **Orca \`v1.4.310\`** — Stably AI が Orca \`v1.4.310\`（12/14）で、ボット・プロジェクト・ワークスペース・タブを別ウィンドウで開けるようにした。Antigravity のサインインが \`agy login\` に対応し、Telegram コネクターが加わった。https://github.com/stablyai/orca/releases`;
+const DAY1215_DEVIN = `- [新機能] **Devin の draft PR 強制** — Cognition が Devin で、組織の管理者が全メンバーの pull request を draft で開かせる設定を加えた（12/11）。https://docs.devin.ai/release-notes/overview`;
+const DAY1215_INKLING = `- [新機能] **Inkling 2 Mini Base** — Thinking Machines Lab が 12/11、事後学習前のベースモデル Inkling 2 Mini Base を Apache 2.0 で Hugging Face と Tinker に出した。`;
+const DAY1215_OTHER = `# AI News Daily Summary — 2026-12-15
+
+## 今日のハイライト
+
+### 1. [料金] Power Apps Premium が 2027-01-01 から1ユーザー月 $2 値上げされる — 単価の前提が変わる
+
+**要点**: 値上げする。
+
+## カテゴリ別まとめ
+
+### オープンウェイト / その他ツール
+
+${DAY1215_DEEPSEEK}
+
+${DAY1215_INKLING}
+
+${DAY1215_ORCA}
+
+${DAY1215_DEVIN}
+
+- [予定] **Meta Muse の新機能準備** — TestingCatalog によると、Meta は Muse に会議 bot・ゲーム・動画編集の機能を準備している（12/14・二次・未発表）。https://www.testingcatalog.com/
+
+### Google / Gemini
+
+- [新機能] **Gemini アプリの Gemini agent** — Google が Gemini アプリにエージェントを出した。
+`;
+
+test('「オープンウェイト / その他ツール」はオープンウェイトと Cursor の複合見出し', () => {
+  assert.equal(catHeadingTarget('オープンウェイト / その他ツール'), '*');
+  assert.deepEqual(catHeadingSlugs('オープンウェイト / その他ツール').sort(), ['cursor', 'open-weight']);
+});
+
+test('DeepSeek は本文だけでは Claude に一意で当たる', () => {
+  assert.deepEqual(catClassifySlugs(DAY1215_DEEPSEEK), ['claude']);
+});
+
+test('Orca の Antigravity 言及は本文だけでは Google と Cursor の同点', () => {
+  assert.deepEqual(catClassifySlugs(DAY1215_ORCA).sort(), ['cursor', 'google']);
+});
+
+test('オープンウェイト / その他ツール見出しで Orca は Cursor に残り、DeepSeek はオープンウェイトに残る', () => {
+  assert.ok(has(DAY1215_OTHER, 'cursor', 'Orca'), 'Orca が Cursor から消えた');
+  assert.ok(!has(DAY1215_OTHER, 'open-weight', 'Orca'), 'Orca がオープンウェイトへダンプされた');
+  assert.ok(has(DAY1215_OTHER, 'cursor', 'Devin'), 'Devin が Cursor から消えた');
+  assert.ok(!has(DAY1215_OTHER, 'open-weight', 'Devin'), 'Devin がオープンウェイトへダンプされた');
+  assert.ok(has(DAY1215_OTHER, 'open-weight', 'DeepSeek'), 'DeepSeek がオープンウェイトから消えた');
+  assert.ok(!has(DAY1215_OTHER, 'claude', 'DeepSeek'), 'DeepSeek が Claude へ漏れた');
+  assert.ok(has(DAY1215_OTHER, 'open-weight', 'Inkling 2 Mini Base'), 'Inkling がオープンウェイトから消えた');
+  assert.ok(has(DAY1215_OTHER, 'google', 'Gemini agent'), 'Gemini の項目が消えた');
+});
+
+test('実データ 12-15: Orca が Cursor に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-15');
+  assert.ok(has(md, 'cursor', 'Orca'), '12-15 の cursor から Orca が消えた');
+  assert.ok(!has(md, 'open-weight', 'Orca'), '12-15 の Orca がオープンウェイトへ漏れた');
+  assert.ok(has(md, 'open-weight', 'DeepSeek'), '12-15 の DeepSeek がオープンウェイトから消えた');
+  assert.ok(!has(md, 'claude', 'DeepSeek'), '12-15 の DeepSeek が Claude へ漏れた');
+  assert.ok(has(md, 'cursor', 'Devin'), '12-15 の Devin が Cursor から消えた');
+});
+
