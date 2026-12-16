@@ -1499,6 +1499,8 @@
     }
     // 項目が最も多く当たったカテゴリを返す。同点は2カテゴリまで両方を返す（2026-10-20 kit 決定）。
     // 3カテゴリ以上の同点は空。ただし見出しのカテゴリ（headSlugs）が分かれば、それと重なるものに絞る。
+    // 1〜2カテゴリの勝ちが見出しの外だけなら、見出し側で当たったカテゴリを残す。
+    // Cowork の Mistral が オープンウェイト＋管理センターに同点勝ちし、M365 Copilot から消えるのを防ぐ。
     function catClassifySlugs(text, headSlugs = null) {
       const scores = [];
       for (const [slug, res] of catKeywordRes()) {
@@ -1508,7 +1510,11 @@
       if (!scores.length) return [];
       const top = Math.max(...scores.map(([, s]) => s));
       const tied = scores.filter(([, s]) => s === top).map(([slug]) => slug);
-      if (tied.length <= 2) return tied;
+      if (tied.length <= 2) {
+        if (!headSlugs || !headSlugs.length || tied.some((s) => headSlugs.includes(s))) return tied;
+        const scoredHead = scores.filter(([s]) => headSlugs.includes(s)).map(([s]) => s);
+        return scoredHead.length && scoredHead.length <= 2 ? scoredHead : tied;
+      }
       const narrowed = headSlugs ? tied.filter((slug) => headSlugs.includes(slug)) : [];
       return narrowed.length && narrowed.length <= 2 ? narrowed : [];
     }
