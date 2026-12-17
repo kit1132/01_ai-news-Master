@@ -24,6 +24,7 @@
 
 ## 既知の取得障害
 
+- → **2026-12-18: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-18）。金曜のため週次復旧チェックの対象日ではない（次回 12-21）。`help.openai.com` の ChatGPT release notes は 12-14 に続き WebFetch で本文を取得できた（取得方法欄を戻すかは引き続き定着を見る）。`github.com` の releases は WebFetch で本文取得できており障害ではない
 - → **2026-12-14: 週次復旧チェック（月曜）を実施。復旧 2ホスト・新規の取得障害 0件・分類の変化 0件**（最終確認 2026-12-14）。WebFetch を先に当て、失敗したホストだけ `curl` で切り分けた。
   - `openai.com`（オリジン403・2026-08-03 再分類）: WebFetch で `/news/`・`/index/vulnerability-response-with-ai/`・`/safety-alignment/misalignment-reports/` の本文を取得できた（`curl` 200）→ 復旧（2026-12-14）
   - `help.openai.com`（403・2026-04-02〜）: WebFetch で ChatGPT release notes の本文（最上位 December 11, 2026）を取得できた（`curl` 200）→ 復旧（2026-12-14）。`daily-sources.md` の取得方法欄（OpenAI Blog / ChatGPT Release Notes の WebSearch プライマリ）は、B-084 と同じく数日続けて本文が取れるのを確かめてから戻す
