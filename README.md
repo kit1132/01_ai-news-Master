@@ -27,14 +27,16 @@ AIエージェント・開発ツールのニュースを毎朝自動収集し、
 
 | リポジトリ | 役割 | 生成物 | 実行（JST） |
 |---|---|---|---|
-| `01_ai-news-Master` | AI開発ツール（Claude / OpenAI / Google / Cursor 等・26ソース） | `digests/YYYY/MM/` | 毎朝 4:10 |
-| `03_ai-news-industry` | AI業界動向・市場データ（18ソース） | `digests/YYYY/MM/` | 毎朝 5:10 |
-| `02_ai-news-Copilot` | Microsoft エコシステム（M365 Copilot / Power Platform 等・24ソース） | `digests/YYYY/MM/` | 毎朝 6:10 |
+| `01_ai-news-Master` | AI開発ツール（Claude / OpenAI / Google / Cursor 等） | `digests/YYYY/MM/` | 毎朝 4:00 |
+| `03_ai-news-industry` | AI業界動向・市場データ | `digests/YYYY/MM/` | 毎朝 5:00 |
+| `02_ai-news-Copilot` | Microsoft エコシステム（M365 Copilot / Power Platform 等） | `digests/YYYY/MM/` | 毎朝 6:00 |
 | `05_ai-news-daily` | 上3つを統合した日次サマリー | `daily/YYYY/` | 毎朝 7:00 |
-| `04_ai-news-weekly` | 直近1週間の週次サマリー | `weekly/YYYY/` | 毎週月曜 3:00 |
+| `04_ai-news-weekly` | 直近1週間の週次サマリー | `weekly/YYYY/` | 毎朝 8:00（月曜に前週分を生成） |
 
-各リポの収集対象・フィルタリング基準・出力スタイルは `.claude/rules/`（01〜03）
-または `.claude/commands/`（04・05）にある。
+実行時刻は claude.ai ルーチンの開始時刻。push はその数分後になる。
+
+01〜03 の収集ソースは、各リポの `.claude/rules/sites/daily-sources.md` が正本（件数もここで数える）。
+フィルタリング基準・出力スタイルは `.claude/rules/`（01〜03）または `.claude/commands/`（04・05）にある。
 
 ## Forkして使う場合
 
