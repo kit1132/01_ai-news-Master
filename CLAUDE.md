@@ -63,11 +63,12 @@ git push origin HEAD:main           # ← 必ず main に直接 push する
 2. `.last-check-state.md` を更新
 3. `IMPROVEMENT-BACKLOG.md` を更新（新規提案の起票・既出提案の回数更新・障害の最終確認日更新。`output-style.md` の改善メモ規定参照）
 4. `files.json` の配列先頭に新ファイルのパス（`digests/YYYY/MM/ai-news-YYYY-MM-DD.md`）を追加
-5. 更新タグを検査する。終了コードが 0 でなければ push しない
+5. リポジトリ直下の `QUALITY.md` を読み、§5 の手順どおりに7項目を確かめる
+6. 更新タグを検査する。終了コードが 0 でなければ push しない
    ```
    python3 scripts/check-update-tags.py digests/YYYY/MM/ai-news-YYYY-MM-DD.md
    ```
-6. **`git push origin HEAD:main` で main に直接 push する**（上の絶対ルール参照）
+7. **`git push origin HEAD:main` で main に直接 push する**（上の絶対ルール参照）
 
 ## ルール参照
 
