@@ -17,6 +17,7 @@
 
 ## 既知の取得障害
 
+- → **2026-12-22: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-22）。火曜のため週次復旧チェックの対象日ではない（次回 12-28）。`github.com` の releases.atom は `curl` 403 だが WebFetch で本文を取得できており障害ではない
 - → **2026-12-21: 週次復旧チェック（月曜）を実施。復旧 0件・新規の取得障害 0件・分類の変化 0件**（最終確認 2026-12-21）。登録ソースは全件 `curl` 200 で本文を取得できた。
   - **ゲートウェイ拒否が継続（`curl` 000・agent-proxy connect_rejected・最終確認 2026-12-21）**: `feeds.feedburner.com` / `modelcontextprotocol.io` / `claude.dev` / `www.geekwire.com` → 回避策: 従来どおり
   - `x.ai/news`: オリジン403継続（`curl` HTTP 403・最終確認 2026-12-21）。xAI は `docs.grok.com` で読む
