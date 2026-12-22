@@ -161,5 +161,47 @@ class HookStdoutTest(unittest.TestCase):
         self.assertEqual(proc.stderr, "")
 
 
+CHIPS = ROOT / "scripts" / "check-viewer-chips.py"
+
+
+def load_chips():
+    spec = importlib.util.spec_from_file_location("check_viewer_chips_hook", CHIPS)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+chips = load_chips()
+
+
+def run_chips(raw: str, viewer_hit: bool = False):
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(patch("sys.stdin", io.StringIO(raw)))
+        stack.enter_context(patch("sys.stdout", stdout))
+        stack.enter_context(patch("sys.stderr", stderr))
+        stack.enter_context(patch.object(chips, "touches_viewer", return_value=viewer_hit))
+        code = chips.run_hook()
+    return code, stdout.getvalue(), stderr.getvalue()
+
+
+class ViewerChipsHookStdoutTest(unittest.TestCase):
+    def test_skip_emits_allow_json_only(self):
+        raw = json.dumps({"tool_input": {"command": "git status"}})
+        code, out, err = run_chips(raw)
+        self.assertEqual(code, 0)
+        self.assertEqual(out, allow_line())
+        self.assertEqual(err, "")
+
+    def test_passing_push_keeps_合格_off_stdout(self):
+        raw = json.dumps({"tool_input": {"command": "git push origin HEAD"}})
+        code, out, err = run_chips(raw, viewer_hit=True)
+        self.assertEqual(code, 0)
+        self.assertEqual(out, allow_line())
+        self.assertIn("合格", err)
+        self.assertNotIn("合格", out)
+
+
 if __name__ == "__main__":
     unittest.main()
