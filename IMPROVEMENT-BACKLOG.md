@@ -15,8 +15,16 @@
 
 ## 提案中
 
+### B-102: Google Antigravity のブログ RSS をソースに追加する
+
+- 起票: 2026-12-23 / 最終確認: 2026-12-23 / 回数: 1
+- 対象: `.claude/rules/sites/daily-sources.md` の「高優先」
+- 変更内容: 「Google Antigravity」の項を新設する。RSS は `https://antigravity.google/blog/rss.xml`、副は `https://antigravity.google/changelog`（転送先 `/docs/changelog/`）。取得方法は RSS → WebFetch → WebSearch。注目点は App / CLI / モバイルの新機能、対応モデル、プラン別の提供範囲と地域制限。研究事例の記事（12/15 の3本など）は載せない。掲載節は `## Google`
+- 根拠: Antigravity は Google のコーディングエージェントで関心領域に入るが、登録ソースが無い。12/21 公開のモバイルアプリは TestingCatalog でしか検出できず、12/17 の「Agent View in Antigravity CLI」は 12-18〜12-22 のダイジェストに載っていない。2026-12-23 実測（`curl`）: RSS 200 / `text/xml` / 44件（最上位 12/21）、changelog 200。許可ドメインの追加は要らない
+
 ## 既知の取得障害
 
+- → **2026-12-23: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-23）。水曜のため週次復旧チェックの対象日ではない（次回 12-28）。`github.com` の releases は `curl` 403 だが WebFetch で本文を取得できており障害ではない
 - → **2026-12-22: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-22）。火曜のため週次復旧チェックの対象日ではない（次回 12-28）。`github.com` の releases.atom は `curl` 403 だが WebFetch で本文を取得できており障害ではない
 - → **2026-12-21: 週次復旧チェック（月曜）を実施。復旧 0件・新規の取得障害 0件・分類の変化 0件**（最終確認 2026-12-21）。登録ソースは全件 `curl` 200 で本文を取得できた。
   - **ゲートウェイ拒否が継続（`curl` 000・agent-proxy connect_rejected・最終確認 2026-12-21）**: `feeds.feedburner.com` / `modelcontextprotocol.io` / `claude.dev` / `www.geekwire.com` → 回避策: 従来どおり
