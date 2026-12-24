@@ -47,6 +47,8 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 > クラウド環境の許可ドメインに `aistudio.google.com` / `docs.grok.com` / `blog.github.com` / `orca.dev` / `darioamodei.com` / `knowledge.workspace.google.com` を同日追加した。**移設先と新設の URL は同日 `curl` で 200 と本文を確かめたが、WebFetch での取得は翌日以降のセッションで確かめる。** 届かなければ `fetch-flow.md` どおり切り分けて台帳に記録する。
 >
 > **2026-12-24更新（B-102採用・kit 指示）**: 高優先に **Google Antigravity**（ブログの RSS と Changelog）を追加した。Changelog も毎日読む（kit 指示）。同日 `curl` で RSS と Changelog の 200 を確かめた。**採用後の最初のセッションは、12/17 以降のエントリを読み直す。**
+>
+> **2026-12-24更新（B-103採用）**: Google DeepMind Blog の取得方法を RSS 一次（`deepmind.google/blog/rss.xml`）へ戻した。上の 2026-08-06 更新で「未復旧ホスト」とした `deepmind.google` は解消済み（2026-12-24 のクラウドの巡回が RSS を取得した）。`research.google/blog/rss` は休止中のまま。
 
 ---
 
@@ -397,13 +399,17 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 
 ### Google DeepMind Blog / Google Research
 - URL: https://deepmind.google/blog/ （旧 `/discover/blog/` は 301 で転送される。B-092採用の関連、2026-12-13）
+- RSS URL: https://deepmind.google/blog/rss.xml （B-103採用、2026-12-24）
 - RSS URL（休止中）: https://research.google/blog/rss
 - 検索キーワード（WebSearch用）: `Google DeepMind Gemini research 2026`
-- 取得方法: WebSearch
+- 取得方法: RSS → WebFetch → WebSearch
 - フィード本文: 要検証（XML応答確認済み、本文の有無は初回実行時に確認すること）
 - 注目点: 新モデル（Gemini Ultra/Pro/Flash）の技術発表、ベンチマーク結果
 - 頻度: 毎日確認
 - 備考: RSS 403が2026-04-03以降継続中（2026-04-14時点）。WebSearch をプライマリに変更。RSS復旧時は取得方法を `RSS → WebSearch` に戻すこと。DeepMind固有の記事がフィードに含まれない場合は `deepmind.google/blog/rss.xml` の疎通を再調査すること
+  2026-12-24 に RSS の一次として `deepmind.google/blog/rss.xml` を加え、取得方法を RSS 一次へ戻した（B-103採用、2026-12-24）。同日のクラウドの巡回がこの RSS から 12/22 の「Bringing real-time security oversight to AI agents」を拾い、12/24 号に載せた（The Keyword の RSS には無い記事）。2026-12-24 実測（`curl`）: 200 / `application/xml` / 100件。上の「RSS 403」は `research.google/blog/rss` の記録で、こちらは休止中のまま残す。
+  新着は、`.last-check-state.md` に残した最上位（日付と slug）に加えて、日付ごとの item 数でも判定する（「Claude Platform Release Notes」と同じ軸）。過去の日付で後から入る項目があるとみられる（「Introducing Gemini Helium」の `pubDate` は 12/08 だが、提供開始は 12/18 だった）。
+  載せるのは、製品・API・安全機構の提供に関わる記事に限る。The Keyword・Gemini API Changelog・Google Antigravity と重なる話題は1件に寄せる。
 
 ### Google Antigravity（ブログ / Changelog）
 - URL: https://antigravity.google/blog/

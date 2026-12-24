@@ -15,12 +15,7 @@
 
 ## 提案中
 
-### B-103: Google DeepMind Blog の取得方法を RSS 一次に戻す
-
-- 起票: 2026-12-24 / 最終確認: 2026-12-24 / 回数: 1
-- 対象: `.claude/rules/sites/daily-sources.md` の「Google DeepMind Blog / Google Research」
-- 変更内容: RSS URL に `https://deepmind.google/blog/rss.xml` を加え、取得方法を `WebSearch` から `RSS → WebFetch → WebSearch` に改める。`research.google/blog/rss` は休止中のまま残す。`.last-check-state.md` に最上位を1行残す
-- 根拠: 同項は 2026-04 の 403 を理由に WebSearch だけの運用のまま。2026-12-24 実測（`curl`）で RSS は 200 / `application/xml` / 100件、最上位は 12/22 の security oversight agent で、個別記事の本文も取れた。この記事は `blog.google` の RSS には載っておらず、登録済みの取得方法では拾えない
+（2026-12-24 時点で提案中の案件は無い。新しい提案はここに追記する）
 
 ## 既知の取得障害
 
@@ -617,7 +612,8 @@
 
 ## アーカイブ（採用済み・見送り）
 
-- 2026-12-24 kit 承認により B-102 をルールへ反映した（このアーカイブ移動と同じコミット）
+- 2026-12-24 kit 承認により B-102・B-103 をルールへ反映した（提案ごとに別のコミット。アーカイブ移動はそれぞれ同じコミット）
+- B-103: Google DeepMind Blog の取得方法を RSS 一次に戻す — **採用済み（2026-12-24・kit 承認によりルールへ反映）**。`daily-sources.md`「Google DeepMind Blog / Google Research」に RSS URL `https://deepmind.google/blog/rss.xml` を加え、取得方法を `RSS → WebFetch → WebSearch` に改めた。`research.google/blog/rss` は休止中のまま残した。日付ごとの item 数でも新着を判定すること、載せる範囲、重なる話題の寄せ方を備考に補った。最上位は 12/24 の `.last-check-state.md` に記録済み
 - B-102: Google Antigravity のブログ RSS をソースに追加する — **採用済み（2026-12-24・kit 承認によりルールへ反映）**。`daily-sources.md`「高優先」に「Google Antigravity（ブログ / Changelog）」を新設した。提案の内容に、頻度（毎日）・検索キーワード・フィードが要約のみであること・`Science` カテゴリの記事を載せないこと・採用後の読み直しを補い、Changelog の URL は転送先（`/docs/changelog/`）で書いた。kit の指示で Changelog も毎日読む
 - 2026-12-21 QUALITY.md の新設と B-100・B-101 を kit の指示で採用した（このアーカイブ移動と同じコミット）。5リポ共通の品質基準はリポジトリ直下の `QUALITY.md` に置いた。B-100 と B-101 は `output-style.md` の出典の書き方へ反映した
 - B-101: 二次情報のみの項目に「二次のみ」を明記する（Q5 規則化） — **採用済み（2026-12-21・kit 承認によりルールへ反映）**。`output-style.md` に「二次情報のみの明示」を新設した。一次 URL が無く二次メディアだけで書いた項目の末尾に「（二次のみ）」と書き、一次 URL を併記できる項目は対象外とし、本文未読なら「一次未読」を添える
