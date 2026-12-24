@@ -15,14 +15,6 @@
 
 ## 提案中
 
-### B-102: Google Antigravity のブログ RSS をソースに追加する
-
-- 起票: 2026-12-23 / 最終確認: 2026-12-24 / 回数: 2
-- 対象: `.claude/rules/sites/daily-sources.md` の「高優先」
-- 変更内容: 「Google Antigravity」の項を新設する。RSS は `https://antigravity.google/blog/rss.xml`、副は `https://antigravity.google/changelog`（転送先 `/docs/changelog/`）。取得方法は RSS → WebFetch → WebSearch。注目点は App / CLI / モバイルの新機能、対応モデル、プラン別の提供範囲と地域制限。研究事例の記事（12/15 の3本など）は載せない。掲載節は `## Google`
-- 根拠: Antigravity は Google のコーディングエージェントで関心領域に入るが、登録ソースが無い。12/21 公開のモバイルアプリは TestingCatalog でしか検出できず、12/17 の「Agent View in Antigravity CLI」は 12-18〜12-22 のダイジェストに載っていない。2026-12-23 実測（`curl`）: RSS 200 / `text/xml` / 44件（最上位 12/21）、changelog 200。許可ドメインの追加は要らない
-- 2026-12-24 再確認: RSS 200・44件・最上位は 12/21 のまま。Antigravity の話題は、この日も DeepMind のブログ（Auto mode の監視役）と TestingCatalog（年末リセットの準備）からしか取れなかった
-
 ### B-103: Google DeepMind Blog の取得方法を RSS 一次に戻す
 
 - 起票: 2026-12-24 / 最終確認: 2026-12-24 / 回数: 1
@@ -625,6 +617,8 @@
 
 ## アーカイブ（採用済み・見送り）
 
+- 2026-12-24 kit 承認により B-102 をルールへ反映した（このアーカイブ移動と同じコミット）
+- B-102: Google Antigravity のブログ RSS をソースに追加する — **採用済み（2026-12-24・kit 承認によりルールへ反映）**。`daily-sources.md`「高優先」に「Google Antigravity（ブログ / Changelog）」を新設した。提案の内容に、頻度（毎日）・検索キーワード・フィードが要約のみであること・`Science` カテゴリの記事を載せないこと・採用後の読み直しを補い、Changelog の URL は転送先（`/docs/changelog/`）で書いた。kit の指示で Changelog も毎日読む
 - 2026-12-21 QUALITY.md の新設と B-100・B-101 を kit の指示で採用した（このアーカイブ移動と同じコミット）。5リポ共通の品質基準はリポジトリ直下の `QUALITY.md` に置いた。B-100 と B-101 は `output-style.md` の出典の書き方へ反映した
 - B-101: 二次情報のみの項目に「二次のみ」を明記する（Q5 規則化） — **採用済み（2026-12-21・kit 承認によりルールへ反映）**。`output-style.md` に「二次情報のみの明示」を新設した。一次 URL が無く二次メディアだけで書いた項目の末尾に「（二次のみ）」と書き、一次 URL を併記できる項目は対象外とし、本文未読なら「一次未読」を添える
 - B-100: 出典 URL を見出しから組み立てない — **採用済み（2026-12-21・kit 承認によりルールへ反映）**。`output-style.md` に「出典 URL の取り方」を新設した。出典 URL は一覧やフィードが返した href からだけ取り、保存前に curl で 200 か恒久的な転送を確かめる。404 なら href を取り直し、取れなければ「URL 未確認」と添える。ゲートウェイ拒否や 403・429 は「確認できず」扱いにし、push は止めない

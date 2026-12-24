@@ -45,6 +45,8 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 > ② **新設**: Claude Platform Release Notes（最優先）、Cloudflare・Meta AI / Muse・DeepSeek（高優先）。
 > ③ **追記**: Anthropic 項に CEO 論考、OpenAI Blog 項に Usage Policies、ChatGPT Release Notes 項に広告プロダクト、Hugging Face の対象 org に `Amazon-FMR`、Privacy Center と OpenAI 退役一覧の差分の取り方。
 > クラウド環境の許可ドメインに `aistudio.google.com` / `docs.grok.com` / `blog.github.com` / `orca.dev` / `darioamodei.com` / `knowledge.workspace.google.com` を同日追加した。**移設先と新設の URL は同日 `curl` で 200 と本文を確かめたが、WebFetch での取得は翌日以降のセッションで確かめる。** 届かなければ `fetch-flow.md` どおり切り分けて台帳に記録する。
+>
+> **2026-12-24更新（B-102採用・kit 指示）**: 高優先に **Google Antigravity**（ブログの RSS と Changelog）を追加した。Changelog も毎日読む（kit 指示）。同日 `curl` で RSS と Changelog の 200 を確かめた。**採用後の最初のセッションは、12/17 以降のエントリを読み直す。**
 
 ---
 
@@ -402,6 +404,22 @@ RSS URLの記載がないソースはRSS未提供。「休止中」と記載のR
 - 注目点: 新モデル（Gemini Ultra/Pro/Flash）の技術発表、ベンチマーク結果
 - 頻度: 毎日確認
 - 備考: RSS 403が2026-04-03以降継続中（2026-04-14時点）。WebSearch をプライマリに変更。RSS復旧時は取得方法を `RSS → WebSearch` に戻すこと。DeepMind固有の記事がフィードに含まれない場合は `deepmind.google/blog/rss.xml` の疎通を再調査すること
+
+### Google Antigravity（ブログ / Changelog）
+- URL: https://antigravity.google/blog/
+- RSS URL: https://antigravity.google/blog/rss.xml
+- URL（Changelog）: https://antigravity.google/docs/changelog/ （`https://antigravity.google/changelog` は 301 でここへ転送される）
+- 検索キーワード（WebSearch用）: `Google Antigravity changelog 2026` / `Google Antigravity new features <月> 2026`
+- 取得方法: RSS（ブログ）→ WebFetch → WebSearch。Changelog は毎日 WebFetch で読み、`Latest` の版が読み取れなければ `curl` で取る
+- フィード本文: 要約のみ（`description` は 60〜157 字で、`content:encoded` は無い）。本文は記事 URL を WebFetch で読む
+- 注目点: App / CLI / モバイルの新機能、対応モデル、プラン別の提供範囲と地域制限
+- 頻度: 毎日確認
+- 備考: B-102採用（2026-12-24）。Google のコーディングエージェントの一次で、`interests/ai-tools.md` の「AIエージェント全般」に当たるが、登録ソースが無かった（実例: 12/17 の「Introducing Agent View in Antigravity CLI」と 12/18 の「Gemini Helium in Google Antigravity」は、12/24 号まで載っていない）。
+  2026-12-24 実測（`curl`）: RSS 200 / `text/xml` / 44件、Changelog 200 / `text/html` / 764,272 bytes。
+  `<category>` が `Science` の記事（研究事例。12/15 の3本など）は載せない。
+  **Changelog も毎日読む（kit 指示、2026-12-24）。** ブログに出ない変更がある（実例: 12/22 の App `v2.43.0` は Remote Agents を個人向けの全プランに広げたが、ブログには無い）。Changelog は製品ごとの節（Antigravity App / Antigravity CLI / IDE extensions / Antigravity SDK / Antigravity IDE）に分かれ、IDE extensions はエディタ別にさらに分かれる。各系列の最新版には `Latest` の印が付く（2026-12-24 時点で10系列）。系列ごとに `Latest` の版と日付を `.last-check-state.md` に残し、翌日は前回の版より上にある版と、版番号の無い `Model launch` の項目を全件読む（`fetch-flow.md`「日付降順ページの差分判定」）。載せるのは機能追加と提供範囲（プラン・地域・対応モデル）の変更で、修正だけの版は載せない。
+  **採用後の最初のセッションは、ブログと Changelog の 12/17 以降のエントリを読み直す。**
+  掲載節: `## Google`。
 
 ### Google Workspace Admin Release Calendar
 - URL: https://support.google.com/a/table/7702199
