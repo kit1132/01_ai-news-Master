@@ -196,3 +196,32 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
 });
+
+// --- 2026-11-30: 複合見出しの項目が、見出し外の1語（A2A）だけで Studio から消える ---
+const DAY1130_RUNTIME = `# AI News Daily Summary — 2026-11-30
+
+## 今日のハイライト
+
+### 1. [廃止] Claude Sonnet 4.5 が本日で終わる — 旧 ID は本日からエラーになる
+
+**要点**: 退役する。
+
+## カテゴリ別まとめ
+
+### Microsoft 365 Copilot / Copilot Studio / Power Platform
+
+- [仕様] **Microsoft Copilot ハーネスの実行上限** — Microsoft が Learn の runtime-limits に、Microsoft Copilot ハーネスで動くエージェントの1ターンあたりの上限を表で載せた。
+  - ツール呼び出し: 1ターン200回。Foundry・Agents SDK・A2A の外部エージェントは120秒
+  - https://learn.microsoft.com/en-us/microsoft-copilot-studio/agents-experience/runtime-limits
+- [仕様] **標準ハーネスからのアップグレード（プレビュー）** — メーカーは Copilot Studio のホーム画面に「upgrade my 〜 agent」と入力すると複製できる。
+`;
+
+test('複合見出しで見出し外の1語（A2A）だけ当たっても Studio から消えない', () => {
+  assert.deepEqual(
+    catClassifySlugs('Foundry・Agents SDK・A2A の外部エージェントは120秒'),
+    ['mcp'],
+  );
+  assert.ok(has(DAY1130_RUNTIME, 'studio', 'Microsoft Copilot ハーネスの実行上限'), '実行上限が Studio に無い');
+  assert.ok(has(DAY1130_RUNTIME, 'studio', '標準ハーネスからのアップグレード'), 'アップグレードが Studio に無い');
+  assert.ok(!has(DAY1130_RUNTIME, 'mcp', 'Microsoft Copilot ハーネスの実行上限'), 'Studio の実行上限が MCP へ抜けた');
+});
