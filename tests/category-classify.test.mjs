@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -195,4 +195,52 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 });
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
+});
+
+// --- 2026-12-07: Microsoft / Copilot Studio / M365 が一意の Studio だと M365 ページが空になる ---
+// Copilot Studio だけが CAT_HEAD_RE に当たると、Frontier Tuning の管理者ガイドが Studio にしか出ず、
+// M365 Copilot と M365 管理のその日が空になる。見出しの M365 を Copilot 側でも拾う。
+const DAY1207_MS = `## カテゴリ別まとめ
+
+### Microsoft / Copilot Studio / M365
+
+- [仕様] **Frontier Tuning の管理者ガイド** — Microsoft が、Frontier Tuning（旧 Copilot Tuning）のチューニング環境と、そこから公開されたエージェント・スキルを管理者が統制する手順を Learn に載せた。Agent 365: M365 管理センターの Agents > Registry で Platform フィルターに「Frontier Tuning」を選ぶ。SharePoint Embedded: チューニング環境ごとにコンテナーが1つできる。
+- [新機能] **Intelligent Terminal \`v0.3.33\`** — Microsoft が 12/2 の版で、AI エージェントが作業状態を端末に知らせる OSC 7501 に対応した。
+- [動向] **SharePoint リストから作る Power Apps の自動生成アプリ** — 米国リージョンの環境で SharePoint リストから生成されるキャンバスアプリが、Microsoft Lists に似た構成に変わった。
+
+### Anthropic / Claude
+
+- [予定] **claude.ai の Sonnet 4.6 は明日外れる（残り1日）** — Anthropic が 12/8 にモデル選択から Claude Sonnet 4.6 を外す。
+`;
+
+test('Microsoft / Copilot Studio / M365 見出しは Studio と M365 Copilot の複合', () => {
+  assert.equal(catHeadingTarget('Microsoft / Copilot Studio / M365'), '*');
+  assert.deepEqual(
+    catHeadingSlugs('Microsoft / Copilot Studio / M365').sort(),
+    ['m365-copilot', 'studio'],
+  );
+  // 既存の一意見出しは壊さない
+  assert.equal(catHeadingTarget('Copilot Studio / Power Platform'), 'studio');
+  assert.equal(catHeadingTarget('Microsoft 365 Copilot'), 'm365-copilot');
+});
+
+test('複合 Microsoft 見出しの管理項目は M365 から消えず、Power Apps は Studio に残る', () => {
+  assert.ok(has(DAY1207_MS, 'm365-admin', 'Frontier Tuning の管理者ガイド'), 'Frontier Tuning が M365 管理から消えた');
+  assert.ok(has(DAY1207_MS, 'm365-copilot', 'Frontier Tuning の管理者ガイド'), 'Frontier Tuning が M365 Copilot から消えた');
+  assert.ok(has(DAY1207_MS, 'studio', 'SharePoint リストから作る Power Apps の自動生成アプリ'), 'Power Apps が Studio から消えた');
+  assert.ok(!has(DAY1207_MS, 'studio', 'Frontier Tuning の管理者ガイド'), 'Frontier Tuning が Studio へ独占された');
+  assert.ok(!has(DAY1207_MS, 'm365-admin', 'SharePoint リストから作る Power Apps の自動生成アプリ'), 'Power Apps が M365 管理へ漏れた');
+  assert.ok(!has(DAY1207_MS, 'claude', 'Frontier Tuning の管理者ガイド'), 'Frontier Tuning が Claude へ漏れた');
+  assert.ok(has(DAY1207_MS, 'claude', 'claude.ai の Sonnet 4.6 は明日外れる'), 'Claude の項目が消えた');
+});
+
+test('実データ 12-07: Frontier Tuning が M365 管理と M365 Copilot に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-07');
+  assert.ok(has(md, 'm365-admin', 'Frontier Tuning の管理者ガイド'), '12-07 の m365-admin から Frontier Tuning が消えた');
+  assert.ok(has(md, 'm365-copilot', 'Frontier Tuning の管理者ガイド'), '12-07 の m365-copilot から Frontier Tuning が消えた');
+  assert.ok(has(md, 'studio', 'SharePoint リストから作る Power Apps の自動生成アプリ'), '12-07 の studio から Power Apps が消えた');
+  assert.ok(!has(md, 'studio', 'Frontier Tuning の管理者ガイド'), '12-07 の Frontier Tuning が Studio へ独占された');
+  assert.ok(has(md, 'claude', 'claude.ai の Sonnet 4.6 は明日外れる'), '12-07 の claude から Sonnet 退役が消えた');
 });
