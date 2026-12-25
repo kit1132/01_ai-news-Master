@@ -196,3 +196,54 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
 });
+
+// --- 2026-12-11: Cursor / Orca / その他ツール の Orca が Gemini ページへ抜ける ---
+// Workspace Cleanup と Antigravity が Google 2点、Orca は1点。見出し側の Cursor にも
+// 語が当たっているので、一意の Google でも その他 spill しない。
+const DAY1211_ORCA_ITEM = `- [新機能] **Orca \`v1.4.302\` / \`v1.4.304\`** — Stably AI が 12/9 の版で、会話の途中でエージェントを切り替えられるようにし、利用上限に達した Claude の端末とワーカーを別アカウントへ自動で切り替えるようにした。12/10 の \`v1.4.304\` で自動切り替えを Codex と Antigravity にも広げた。
+  - 挙動の変更: Workspace Cleanup が squash / rebase でマージ済みの PR のローカルブランチを消す（未マージの作業があるブランチは残す）。7日間静かなボットのサイドチャットは閉じる
+  - https://github.com/stablyai/orca/releases`;
+const DAY1211_ORCA = `# AI News Daily Summary — 2026-12-11
+
+## 今日のハイライト
+
+### 1. [廃止] OpenAI が ChatGPT のカスタム GPT を本日 12/11 に退役させる — GPT に業務手順を詰めて配る運用は終わり
+
+**要点**: 退役する。
+
+## カテゴリ別まとめ
+
+### Cursor / Orca / その他ツール
+
+${DAY1211_ORCA_ITEM}
+
+### Google
+
+- [新機能] **Gemini アプリのプラグイン** — Google が連携アプリとスキルをまとめたプラグインを Gemini アプリに加えた。
+`;
+
+test('Orca の Workspace Cleanup は本文だけでは Google に一意で当たる', () => {
+  assert.deepEqual(catClassifySlugs(DAY1211_ORCA_ITEM), ['google']);
+});
+
+test('その他見出しの Orca は Cursor に残り、Gemini へ抜けない', () => {
+  assert.ok(has(DAY1211_ORCA, 'cursor', 'Orca'), 'Orca が Cursor から消えた');
+  assert.ok(!has(DAY1211_ORCA, 'google', 'Orca'), 'Orca が Gemini へ漏れた');
+  assert.ok(has(DAY1211_ORCA, 'google', 'Gemini アプリのプラグイン'), 'Gemini の項目が消えた');
+});
+
+test('見出し側に語が無い項目は、その他見出しから別カテゴリへ出せる', () => {
+  // #18 の Reflection AI は Cursor の語が無く、オープンウェイトへ一意
+  assert.ok(has(DAY1006, 'open-weight', 'Reflection AI'), 'Reflection AI の spill が壊れた');
+  assert.ok(has(DAY1006, 'cursor', 'Reflection AI'), 'Reflection AI が見出しの Cursor から消えた');
+});
+
+test('実データ 12-11: Orca が Gemini に出ない', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-11');
+  assert.ok(has(md, 'cursor', 'Orca'), '12-11 の cursor から Orca が消えた');
+  assert.ok(!has(md, 'google', 'Orca'), '12-11 の Orca が Gemini へ漏れた');
+  assert.ok(has(md, 'google', 'Gemini アプリのプラグイン') || has(md, 'google', 'Google AI Ultra'), '12-11 の google から Gemini 項目が消えた');
+});
+
