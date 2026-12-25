@@ -196,3 +196,51 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
 });
+
+test('Claude Haiku は Claude と Haiku を重ねて数えない', () => {
+  assert.deepEqual(catClassifySlugs('Anthropic が Claude Haiku 5.5 を出した'), ['claude']);
+  assert.ok(catClassifySlugs('Haiku 5.5 だけの言及').includes('claude'), '単独の Haiku が外れた');
+});
+
+// --- 2026-12-10: 「Claude Haiku 5.5」比較が Claude+Haiku の2点になり、Meta の発表が Claude へ漏れる ---
+// Cursor / xAI / その他エージェント の spill は一意の別カテゴリだけ。比較の二重カウントを止める。
+const DAY1210_MUSE = `# AI News Daily Summary — 2026-12-10
+
+## 今日のハイライト
+
+### 1. [破壊的変更+セキュリティ] Anthropic が Claude の Microsoft 365 コネクタで、既定オフだった書き込みツールを 12/9 から順次オンにし始めた — 管理者が止めていなければ、Claude が M365 に書き込めるようになる
+
+**要点**: 11/9 より前に M365 コネクタを追加した Team / Enterprise では、ブロックされていない書き込みツールが「Always ask」で順次オンになる。
+
+## カテゴリ別まとめ
+
+### Anthropic / Claude
+
+- **Claude の M365 コネクタの書き込みツールの既定オン**（ハイライト1参照）
+
+### Cursor / xAI / その他エージェント
+
+- [料金+新機能] **Meta Muse Ember 1.1** — Meta が小型モデル Muse Ember 1.1 を Meta Model API で公開し、単価を下げた（12/8〜9）。
+  - 性能: Artificial Analysis Intelligence Index で 41 と、Claude Haiku 5.5（37）と GPT-6 Luna（28）を上回る
+  - Google Cloud・Cloudflare でも使える
+- [版更新] **Orca \`v1.4.300\` / \`v1.4.301\`** — Stably AI が、ペアリングしたサーバーの WSL ホストで別のコンピューターからエージェントを起動できるようにした（12/9）。
+`;
+
+test('Claude Haiku 比較では Muse Ember が Claude へ漏れない', () => {
+  const muse = '- [料金+新機能] **Meta Muse Ember 1.1** — Claude Haiku 5.5（37）と GPT-6 Luna（28）を上回る。Google Cloud でも使える';
+  assert.notDeepEqual(catClassifySlugs(muse), ['claude'], 'Claude Haiku 比較が一意の Claude になった');
+  assert.ok(has(DAY1210_MUSE, 'cursor', 'Meta Muse Ember 1.1'), 'Muse が Cursor から消えた');
+  assert.ok(has(DAY1210_MUSE, 'cursor', 'Orca'), 'Orca が Cursor から消えた');
+  assert.ok(!has(DAY1210_MUSE, 'claude', 'Meta Muse Ember 1.1'), 'Muse が Claude へ漏れた');
+  assert.ok(has(DAY1210_MUSE, 'claude', 'Claude の M365 コネクタ'), 'Claude の項目が消えた');
+});
+
+test('実データ 12-10: Muse Ember が Claude に出ない', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-10');
+  assert.ok(has(md, 'cursor', 'Meta Muse Ember 1.1'), '12-10 の cursor から Muse が消えた');
+  assert.ok(!has(md, 'claude', 'Meta Muse Ember 1.1'), '12-10 の Muse が Claude へ漏れた');
+  assert.ok(has(md, 'claude', 'Claude の M365 コネクタ'), '12-10 の claude から M365 コネクタが消えた');
+  assert.ok(has(md, 'github-copilot', 'GitHub Copilot CLI'), '12-10 の github-copilot から Copilot CLI が消えた');
+});
