@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -195,4 +195,63 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 });
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
+});
+
+// --- 2026-12-21: Microsoft / Copilot / Cowork が一意の M365 Copilot だと Studio が空になる ---
+// Cowork だけが CAT_HEAD_RE に当たると、Copilot Studio の Learn 突合が M365 Copilot に
+// 独占され、GCC の管理項目は Anthropic との3点同点で管理ページからも消える。
+const DAY1221_MS = `## 今日のハイライト
+
+### 1. [仕様] Microsoft IQ Business Plugins は Frontier テナントで既定「All users」になり、問い合わせデータを Fabric へ送る — Copilot の境界の外に出るデータが既定で生じる
+
+**要点**: 設定は M365 管理センター。変更には AI Administrator が要る。
+
+## カテゴリ別まとめ
+
+### Microsoft / Copilot / Cowork
+
+- **Microsoft IQ Business Plugins の既定**（ハイライト1参照）
+- [新機能] **Cowork on mobile** — Microsoft が、iOS と Android の Microsoft Copilot アプリから Cowork を使えるようにした。GCC ではタスクがクラウドで動く。
+- [仕様] **Cowork の GCC 向けページ** — Microsoft が、GCC の管理者は Cowork を含む支出ポリシーに利用者を加えて有効にすると明記した。Anthropic のモデル・App Builder・機能プラグインは使えず、Web 検索は既定オフ。
+- [観測] **週次の Learn 文書突合** — 02 が目次3本（Copilot Studio 496・Copilot 148・Cowork 41 リンク）と追跡ページの計702 URL を突き合わせた。
+- [仕様] **Cowork のメールヘッダー** — Cowork が送るメールに固定ヘッダーが付く。
+
+### Anthropic / Claude
+
+- [予定] **次の Opus での LLM 事前学習研究のブロック** — Anthropic が次の Opus から事前学習研究への利用をブロックする。
+`;
+
+test('Microsoft / Copilot / Cowork 見出しは M365 Copilot 独占にしない', () => {
+  assert.equal(catHeadingTarget('Microsoft / Copilot / Cowork'), '*');
+  assert.deepEqual(
+    catHeadingSlugs('Microsoft / Copilot / Cowork').sort(),
+    ['m365-admin', 'm365-copilot'],
+  );
+  assert.equal(catHeadingTarget('Microsoft 365 Copilot / Cowork'), 'm365-copilot');
+  assert.equal(catHeadingTarget('Copilot Studio / Power Platform'), 'studio');
+  assert.equal(catHeadingTarget('Anthropic / Claude'), 'claude');
+});
+
+test('複合 Microsoft / Copilot / Cowork 見出しの Studio と GCC は消えない', () => {
+  assert.ok(has(DAY1221_MS, 'studio', '週次の Learn 文書突合'), 'Learn 突合が Studio から消えた');
+  assert.ok(has(DAY1221_MS, 'm365-copilot', '週次の Learn 文書突合'), 'Learn 突合が M365 Copilot から消えた');
+  assert.ok(has(DAY1221_MS, 'm365-admin', 'Cowork の GCC 向けページ'), 'GCC ページが M365 管理から消えた');
+  assert.ok(has(DAY1221_MS, 'm365-admin', 'Cowork on mobile'), 'Cowork on mobile が M365 管理から消えた');
+  assert.ok(has(DAY1221_MS, 'm365-copilot', 'Cowork のメールヘッダー'), 'メールヘッダーが M365 Copilot から消えた');
+  assert.ok(!has(DAY1221_MS, 'studio', 'Cowork の GCC 向けページ'), 'GCC ページが Studio へ漏れた');
+  assert.ok(!has(DAY1221_MS, 'claude', 'Cowork の GCC 向けページ'), 'GCC ページが Claude へ漏れた');
+  assert.ok(!has(DAY1221_MS, 'apple', 'Cowork on mobile'), 'Cowork on mobile が Apple へ漏れた');
+  assert.ok(has(DAY1221_MS, 'claude', '次の Opus での LLM 事前学習研究のブロック'), 'Claude の項目が消えた');
+});
+
+test('実データ 12-21: Learn 突合が Studio に、GCC が M365 管理に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-21');
+  assert.ok(has(md, 'studio', '週次の Learn 文書突合'), '12-21 の studio から Learn 突合が消えた');
+  assert.ok(has(md, 'm365-admin', 'Cowork の GCC 向けページ'), '12-21 の m365-admin から GCC ページが消えた');
+  assert.ok(has(md, 'm365-admin', 'Cowork on mobile'), '12-21 の m365-admin から Cowork on mobile が消えた');
+  assert.ok(has(md, 'm365-copilot', 'Cowork のメールヘッダー'), '12-21 の m365-copilot からメールヘッダーが消えた');
+  assert.ok(!has(md, 'claude', 'Cowork の GCC 向けページ'), '12-21 の GCC ページが Claude へ漏れた');
+  assert.ok(has(md, 'claude', '次の Opus での LLM 事前学習研究のブロック'), '12-21 の claude から Opus ブロックが消えた');
 });
