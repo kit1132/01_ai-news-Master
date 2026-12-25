@@ -1434,7 +1434,7 @@
       ['apple', /Apple/],
       ['mcp', /\bMCP\b|エージェント標準|A2A|WebMCP/],
       ['open-weight', /オープンウェイト|ローカル LLM|Hugging Face|\bHF\b|Mistral|Qwen/],
-      ['cursor', /Cursor|Devin|Cognition|xAI|Grok|SpaceXAI|その他エージェント/],
+      ['cursor', /Cursor|Devin|Cognition|xAI|Grok|SpaceXAI|その他エージェント|その他ツール/],
       ['market', /市場|規制|政策|GTM|企業構造|企業動向|資金調達|M&A|資本|国内|IPO|地政学|業界/],
     ];
     const CAT_ITEM_KW = {
@@ -1518,6 +1518,10 @@
     }
     function catHasKeyword(text) {
       return catKeywordRes().some(([, res]) => res.some((re) => re.test(text)));
+    }
+    function catHasSlugKeyword(text, slug) {
+      const pair = catKeywordRes().find(([s]) => s === slug);
+      return !!(pair && pair[1].some((re) => re.test(text)));
     }
     // 複数カテゴリにまたがる見出しが指すカテゴリの一覧。
     // 「Microsoft（その他）」は正規化で（その他）が落ちて何も指さなくなるので、画面の表示名（CAT_DISPLAY_MIXED）と同じ2カテゴリを返す
@@ -1623,10 +1627,17 @@
           if (target === slug) {
             for (const item of catSplitItems(body)) pieces.push(item);
           } else if (target === '*') {
-            // 複合見出し: 項目の語で振り分ける。語が1つも無い項目は見出しのカテゴリへ戻す
+            // 複合見出し: 項目の語で振り分ける。語が1つも無い項目は見出しのカテゴリへ戻す。
+            // 見出し側にも語がある項目は、本文の比較対象が独勝しても見出し側に残す。
+            // DeepSeek が Claude Opus のベンチ比較で Claude 独勝になり、
+            // オープンウェイトから消えるのを防ぐ。
             const headSlugs = catHeadingSlugs(title);
             for (const item of catSplitItems(body)) {
-              const slugs = catHasKeyword(item) ? catClassifySlugs(item, headSlugs) : headSlugs;
+              let slugs = catHasKeyword(item) ? catClassifySlugs(item, headSlugs) : headSlugs;
+              if (headSlugs.length && slugs.length && !slugs.some((s) => headSlugs.includes(s))) {
+                const scoredHead = headSlugs.filter((s) => catHasSlugKeyword(item, s));
+                if (scoredHead.length) slugs = scoredHead;
+              }
               if (slugs.includes(slug)) pieces.push(item);
             }
           } else if (target && /その他/.test(title)) {
