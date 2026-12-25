@@ -1457,6 +1457,8 @@
       return h.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
     }
     function catHeadingTarget(h) {
+      const raw = String(h || '').replace(/\s+/g, ' ').trim();
+      if (CAT_MIXED_HEAD_SLUGS[raw]) return '*';
       const n = catNormHeading(h);
       if (CAT_ALIAS[n]) return CAT_ALIAS[n];
       if (/^(その他|継続ウォッチ|ウォッチ|Meta)$/.test(n)) return null;
@@ -1524,6 +1526,8 @@
     const CAT_MIXED_HEAD_SLUGS = {
       'Microsoft（その他）': ['m365-copilot', 'm365-admin'],
       'Microsoft (その他)': ['m365-copilot', 'm365-admin'],
+      // 正規化も CAT_HEAD_RE も空なので、語の無い項目は市場へ戻す（2026-12-03）
+      'AWS re:Invent / Amazon': ['market'],
     };
     function catHeadingSlugs(h) {
       const raw = String(h || '').replace(/\s+/g, ' ').trim();
