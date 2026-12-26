@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -196,3 +196,55 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
 });
+
+// --- 2026-12-26: 「開発ツール / オープンモデル」は複合だが受け皿が空で、語の無い項目が消える ---
+// 開発ツール のフォールバックで target は * になる。オープンモデル は オープンウェイト に
+// 当たらないので catHeadingSlugs が空になり、DeepSeek 画像検索のようにキーワードの無い
+// API 更新が全カテゴリから消える。Orca / Grok は語があるので Cursor に残る。
+const DAY1226_TOOLS = `# AI News Daily Summary — 2026-12-26
+
+## 今日のハイライト
+
+### 3. [新機能] Orca \`v1.4.323\` で Claude のサブエージェントの中身が見える — 止まっていた自作フックも動くようになった
+
+**要点**: Stably AI が Orca を公開した。
+
+## カテゴリ別まとめ
+
+### Google
+
+- [動向] **日常業務の試験 MultiVerse** — Google DeepMind が12モデルを試した。
+
+### 開発ツール / オープンモデル
+
+- **Orca \`v1.4.323\`**（ハイライト3参照）
+- [新機能] **Tencent Hy4.1 flash の重み公開** — Tencent が Hugging Face で公開した。
+- [新機能] **DeepSeek の画像検索** — DeepSeek が、検索 API で画像を探せるようにした（12/25）。
+- [予定] **Grok 4.8 のモデル変更** — xAI の Grok 4.8 を差し替える。
+`;
+
+test('「開発ツール / オープンモデル」は Cursor とオープンウェイトの複合見出し', () => {
+  assert.equal(catHeadingTarget('開発ツール / オープンモデル'), '*');
+  assert.deepEqual(catHeadingSlugs('開発ツール / オープンモデル').sort(), ['cursor', 'open-weight']);
+});
+
+test('開発ツール / オープンモデル見出しで、語の無い DeepSeek が消えない', () => {
+  assert.ok(has(DAY1226_TOOLS, 'cursor', 'DeepSeek の画像検索'), '語の無い DeepSeek が Cursor から消えた');
+  assert.ok(has(DAY1226_TOOLS, 'open-weight', 'DeepSeek の画像検索'), '語の無い DeepSeek がオープンウェイトから消えた');
+  assert.ok(has(DAY1226_TOOLS, 'cursor', 'Orca'), 'Orca が Cursor に無い');
+  assert.ok(!has(DAY1226_TOOLS, 'open-weight', 'Orca'), 'Orca がオープンウェイトへ漏れた');
+  assert.ok(has(DAY1226_TOOLS, 'cursor', 'Grok 4.8'), 'Grok が Cursor に無い');
+  assert.ok(has(DAY1226_TOOLS, 'open-weight', 'Tencent Hy4.1'), 'Tencent がオープンウェイトに無い');
+  assert.ok(!has(DAY1226_TOOLS, 'google', 'DeepSeek の画像検索'), 'DeepSeek が Google へ漏れた');
+  assert.ok(has(DAY1226_TOOLS, 'google', '日常業務の試験 MultiVerse'));
+});
+
+test('実データ 12-26: DeepSeek が Cursor に出る', { skip: !existsSync(DAILY) && '05_ai-news-daily が無い' }, () => {
+  const md = real('12-26');
+  assert.ok(has(md, 'cursor', 'DeepSeek の画像検索'), '12-26 の DeepSeek が Cursor から消えた');
+  assert.ok(has(md, 'open-weight', 'DeepSeek の画像検索'), '12-26 の DeepSeek がオープンウェイトから消えた');
+  assert.ok(has(md, 'cursor', 'Orca'), '12-26 の Orca が Cursor から消えた');
+  assert.ok(!has(md, 'open-weight', 'Orca'), '12-26 の Orca がオープンウェイトへ漏れた');
+  assert.ok(!has(md, 'google', 'DeepSeek の画像検索'), '12-26 の DeepSeek が Google へ漏れた');
+});
+
