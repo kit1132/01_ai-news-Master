@@ -17,13 +17,14 @@
 
 ### B-104: OpenAI Blog と ChatGPT Release Notes の取得方法を一次へ戻す
 
-- 状態: 提案中 / 初出 2026-12-25 / 最終確認 2026-12-26 / 回数 2
+- 状態: 提案中 / 初出 2026-12-25 / 最終確認 2026-12-27 / 回数 3
 - 対象: `.claude/rules/sites/daily-sources.md`「OpenAI Blog / News」「ChatGPT Release Notes」
 - 変更内容: OpenAI Blog は `RSS（openai.com/news/rss.xml）→ WebFetch → WebSearch`、ChatGPT Release Notes は `WebFetch → WebSearch` にする。RSS URL の「休止中」と、備考の「openai.com/index/ 配下はオリジン403で本文が読めない」も改める。検索キーワード5本はフォールバックとして残す
 - 根拠: `openai.com` と `help.openai.com` は 2026-12-14 に復旧し、台帳は「数日続けて本文が取れるのを確かめてから戻す」としていた。12-25 の `curl` でも、RSS 200 / `text/xml` / 1,492件（最上位 12/23）、release notes 200（最上位 December 23, 2026）、`/index/` の個別記事と `/safety-alignment/` のレポートも本文を取得できた。12-25 号の音声生成と EIM-1 の完全版は、どちらも一次だけで書けている
 
 ## 既知の取得障害
 
+- → **2026-12-27: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-27）。日曜のため週次復旧チェックの対象日ではない（次回 12-28）。`github.com` の releases は WebFetch で本文を取得できた。Codex と Antigravity のリセット、Opus 5.6 の裏取りで当てた `x.com` / `metr.org` / `artificialanalysis.ai` / `sysnote.net` / `resetnow.ai` / `www.chromegeek.com` / `www.tokenpost.com` などはゲートウェイ拒否だが、登録ソースではないので障害に数えない
 - → **2026-12-26: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-26）。土曜のため週次復旧チェックの対象日ではない（次回 12-28）。`github.com` の releases は WebFetch で本文を取得できた。Grok 4.8 の裏取りで当てた `forklog.com` / `teslanorth.com` はゲートウェイ拒否だが、登録ソースではないので障害に数えない
 - → **2026-12-25: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-25）。金曜のため週次復旧チェックの対象日ではない（次回 12-28）。`github.com` の releases は WebFetch で本文を取得できた。GLM-5.4 の裏取りで当てた `z.ai` / `docs.z.ai` と、`www.antigravity.google`（`www.` なしは取得できる）はゲートウェイ拒否だが、登録ソースではないので障害に数えない
 - → **2026-12-24: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-24）。木曜のため週次復旧チェックの対象日ではない（次回 12-28）。`github.com` の releases は `curl` 403 だが WebFetch で本文を取得できており障害ではない。二次の記事の一次として当てた `mistral.ai` / `docs.mistral.ai` / `cohere.com` はゲートウェイ拒否だが、登録ソースではないので障害に数えない
