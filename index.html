@@ -1516,6 +1516,16 @@
       const slugs = catClassifySlugs(text);
       return slugs.length === 1 ? slugs[0] : null;
     }
+    // 子行の必要環境・比較対象が 3 カテゴリ超の同点だと空になり、複合見出しから消える。
+    // そのときだけ先頭行（タグ＋太字の題＋要約）でやり直す。
+    function catItemLead(item) {
+      return String(item || '').split('\n')[0].trim();
+    }
+    function catClassifyItem(text, headSlugs = null) {
+      const slugs = catClassifySlugs(text, headSlugs);
+      if (slugs.length) return slugs;
+      return catClassifySlugs(catItemLead(text), headSlugs);
+    }
     function catHasKeyword(text) {
       return catKeywordRes().some(([, res]) => res.some((re) => re.test(text)));
     }
@@ -1626,7 +1636,7 @@
             // 複合見出し: 項目の語で振り分ける。語が1つも無い項目は見出しのカテゴリへ戻す
             const headSlugs = catHeadingSlugs(title);
             for (const item of catSplitItems(body)) {
-              const slugs = catHasKeyword(item) ? catClassifySlugs(item, headSlugs) : headSlugs;
+              const slugs = catHasKeyword(item) ? catClassifyItem(item, headSlugs) : headSlugs;
               if (slugs.includes(slug)) pieces.push(item);
             }
           } else if (target && /その他/.test(title)) {

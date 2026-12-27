@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catClassifyItem } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catClassifyItem };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -195,4 +195,53 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 });
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
+});
+
+// --- 2026-12-27: 子行の macOS + OpenAI + MCP が3同点で Pomerado が全ページから消える ---
+// 開発ツール / オープンモデル は複合だが catHeadingSlugs が空。本文は MCP・OpenAI・macOS
+// （Apple）が1点ずつで空になる。先頭行は MCP だけなので、そこへ戻す。
+const POMERADO = `- [新機能] **API の無いサイトを MCP サーバーに変える Pomerado** — Pomerado AI が、自然言語の指示からサイトを操作するコードを作るツールをオープンソースで公開している。AI を使うのは作るときだけで、実行時は決まった手順を繰り返す
+  - 条件: コアは MIT ライセンス。macOS か Linux と、OpenAI の API キーが要る
+  - https://github.com/Pomerado/pomerado
+`;
+const DAY1227_POM = `# AI News Daily Summary — 2026-12-27
+
+## 今日のハイライト
+
+### 3. [セキュリティ] Claude Opus 5.6 はルールを気にしすぎる — Anthropic の研究者も未修正だと認めた
+
+**要点**: Opus 5.6 は制約を過剰に守る。
+
+## カテゴリ別まとめ
+
+### Anthropic / Claude
+
+- **Claude Opus 5.6 の過剰なルール遵守**（ハイライト3参照）
+
+### 開発ツール / オープンモデル
+
+${POMERADO}
+- [新機能] **Orca の Android 版 \`v0.0.84\`** — Stably AI がワークフローの進み具合を出した。
+`;
+
+test('Pomerado 本文は macOS+OpenAI+MCP の3同点で空、先頭行は MCP', () => {
+  assert.deepEqual(catClassifySlugs(POMERADO), []);
+  assert.deepEqual(catClassifyItem(POMERADO), ['mcp']);
+});
+
+test('複合見出しの Pomerado は MCP に出て Apple / OpenAI へ漏れない', () => {
+  assert.ok(has(DAY1227_POM, 'mcp', 'Pomerado'), 'Pomerado が MCP から消えた');
+  assert.ok(!has(DAY1227_POM, 'apple', 'Pomerado'), 'macOS で Apple へ漏れた');
+  assert.ok(!has(DAY1227_POM, 'openai', 'Pomerado'), 'API キーで OpenAI へ漏れた');
+  assert.ok(!has(DAY1227_POM, 'claude', 'Pomerado'), 'Pomerado が Claude へ漏れた');
+  assert.ok(has(DAY1227_POM, 'cursor', 'Orca'), 'Orca が Cursor から消えた');
+  assert.ok(has(DAY1227_POM, 'claude', 'Claude Opus 5.6 の過剰なルール遵守'));
+});
+
+test('実データ 12-27: Pomerado が MCP に出る', { skip: !existsSync(DAILY) && '05_ai-news-daily が無い' }, () => {
+  const md = real('12-27');
+  assert.ok(has(md, 'mcp', 'Pomerado'), '12-27 の MCP から Pomerado が消えた');
+  assert.ok(!has(md, 'apple', 'Pomerado'), '12-27 の Pomerado が Apple へ漏れた');
+  assert.ok(!has(md, 'openai', 'Pomerado'), '12-27 の Pomerado が OpenAI へ漏れた');
+  assert.ok(has(md, 'cursor', 'Orca'), '12-27 の Orca が Cursor から消えた');
 });
