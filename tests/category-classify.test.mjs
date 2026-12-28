@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -195,4 +195,59 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 });
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
+});
+
+// --- 2026-12-28: 「GitHub」見出しがどの CAT_HEAD_RE にも当たらず、GitHub Copilot が空になる ---
+// GitHub Copilot は連続した語が要る。blog.github.com/changelog は github.blog と一致しない。
+// ハイライト本文の Anthropic + Claude が一意の Claude になり、secret scanning が
+// GitHub Copilot から消えて Claude へ漏れる。
+const DAY1228_GH = `# AI News Daily Summary — 2026-12-28
+
+## 今日のハイライト
+
+### 3. [セキュリティ] Claude Code on the web と Cowork の障害で、クラウドのファイルが欠けた可能性がある — 復旧後も、中身が正しいとは限らない
+
+**要点**: Anthropic が、12/27 の障害でクラウドのセッションの一部のファイルが失われたか壊れたおそれがあると公表した。
+
+### 5. [新機能+破壊的変更] GitHub が Anthropic の OAuth トークンを含む push を既定で止める — Claude の認証情報の混入を、公開前に防げる
+
+**要点**: GitHub が 12/26、secret scanning の検出対象に Anthropic の OAuth トークンとクライアントシークレットを加えた。
+
+- https://blog.github.com/changelog/2026-12-26-secret-scanning-adds-anthropic-and-baseten-detectors/
+
+## カテゴリ別まとめ
+
+### Anthropic / Claude
+
+- **Claude Code on the web と Cowork の障害**（ハイライト3参照）
+
+### GitHub
+
+- **secret scanning の Anthropic 対応**（ハイライト5参照）
+- [仕様] **公開リポジトリでは無料で止まる** — 組織のプライベートでは GitHub Secret Protection の契約が要る。
+`;
+
+test('「GitHub」見出しは GitHub Copilot', () => {
+  assert.equal(catHeadingTarget('GitHub'), 'github-copilot');
+  assert.deepEqual(catHeadingSlugs('GitHub'), ['github-copilot']);
+  assert.equal(catHeadingTarget('GitHub Copilot'), 'github-copilot');
+  assert.equal(catHeadingTarget('Anthropic / Claude'), 'claude');
+});
+
+test('GitHub 見出しの secret scanning は GitHub Copilot に出る', () => {
+  assert.ok(has(DAY1228_GH, 'github-copilot', 'secret scanning の Anthropic 対応'), '参照行が GitHub Copilot から消えた');
+  assert.ok(has(DAY1228_GH, 'github-copilot', 'GitHub が Anthropic'), 'HL5 が GitHub Copilot から消えた');
+  assert.ok(has(DAY1228_GH, 'github-copilot', '公開リポジトリでは無料で止まる'), '語の無い GitHub 項目が消えた');
+  assert.ok(has(DAY1228_GH, 'claude', 'Claude Code on the web と Cowork の障害'), 'Claude の障害が消えた');
+  assert.ok(!has(DAY1228_GH, 'github-copilot', 'Claude Code on the web と Cowork の障害'), 'Claude の障害が GitHub Copilot へ漏れた');
+});
+
+test('実データ 12-28: GitHub Copilot が空にならない', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-28');
+  assert.ok(has(md, 'github-copilot', 'secret scanning の Anthropic 対応'), '12-28 の github-copilot から secret scanning が消えた');
+  assert.ok(has(md, 'github-copilot', 'GitHub が Anthropic'), '12-28 の github-copilot から HL5 が消えた');
+  assert.ok(has(md, 'claude', 'Claude Code on the web と Cowork の障害'), '12-28 の claude から障害が消えた');
+  assert.ok(!has(md, 'github-copilot', 'Claude Code on the web と Cowork の障害'), '12-28 の障害が GitHub Copilot へ漏れた');
 });
