@@ -17,13 +17,14 @@
 
 ### B-104: OpenAI Blog と ChatGPT Release Notes の取得方法を一次へ戻す
 
-- 状態: 提案中 / 初出 2026-12-25 / 最終確認 2026-12-29 / 回数 5
+- 状態: 提案中 / 初出 2026-12-25 / 最終確認 2026-12-30 / 回数 6
 - 対象: `.claude/rules/sites/daily-sources.md`「OpenAI Blog / News」「ChatGPT Release Notes」
 - 変更内容: OpenAI Blog は `RSS（openai.com/news/rss.xml）→ WebFetch → WebSearch`、ChatGPT Release Notes は `WebFetch → WebSearch` にする。RSS URL の「休止中」と、備考の「openai.com/index/ 配下はオリジン403で本文が読めない」も改める。検索キーワード5本はフォールバックとして残す
 - 根拠: `openai.com` と `help.openai.com` は 2026-12-14 に復旧し、台帳は「数日続けて本文が取れるのを確かめてから戻す」としていた。12-25 の `curl` でも、RSS 200 / `text/xml` / 1,492件（最上位 12/23）、release notes 200（最上位 December 23, 2026）、`/index/` の個別記事と `/safety-alignment/` のレポートも本文を取得できた。12-25 号の音声生成と EIM-1 の完全版は、どちらも一次だけで書けている
 
 ## 既知の取得障害
 
+- → **2026-12-30: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-30）。水曜のため週次復旧チェックの対象日ではない（次回 2027-01-04）。`github.com` の releases は WebFetch で本文を取得できた。裏取りで当てた `arxiv.org` / `thehackernews.com` / `www.engadget.com` / `teslanorth.com` / `zmedia.co` はゲートウェイ拒否だが、登録ソースではないので障害に数えない
 - → **2026-12-29: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-29）。火曜のため週次復旧チェックの対象日ではない（次回 2027-01-04）。`github.com` の releases は WebFetch で本文を取得できた。Claude Desktop の端末検査・Mistral の侵入・Google の広告管理ツール・Codex のリセットの裏取りで当てた `www.bleepingcomputer.com` / `thenextweb.com` / `cybernews.com` / `qz.com` / `mistral.ai` / `arxiv.org` / `x.com` などはゲートウェイ拒否だが、登録ソースではないので障害に数えない
 - → **2026-12-28: 週次復旧チェック（月曜）を実施。復旧 0件・新規の取得障害 0件・分類の変化 0件**（最終確認 2026-12-28）
   - **ゲートウェイ拒否が継続（`curl` 000・agent-proxy connect_rejected・最終確認 2026-12-28）**: `feeds.feedburner.com` / `modelcontextprotocol.io` / `claude.dev` / `www.geekwire.com` / `research.google`（休止中の RSS） → 回避策: 従来どおり
