@@ -1524,6 +1524,10 @@
     const CAT_MIXED_HEAD_SLUGS = {
       'Microsoft（その他）': ['m365-copilot', 'm365-admin'],
       'Microsoft (その他)': ['m365-copilot', 'm365-admin'],
+      // 「開発ツール / 他社モデル」は 開発ツール で複合扱いになるが、
+      // 他社モデル は CAT_HEAD_RE に当たらず catHeadingSlugs が空。
+      // Orca 本文の Claude + Codex が 3 同点になり全カテゴリから消える（2026-12-29）。
+      '開発ツール / 他社モデル': ['cursor'],
     };
     function catHeadingSlugs(h) {
       const raw = String(h || '').replace(/\s+/g, ' ').trim();
