@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import subprocess
@@ -71,21 +72,43 @@ def touches_viewer(command: str) -> bool:
     return any(Path(name).name == "index.html" or name.endswith("/index.html") for name in names)
 
 
+def write_hook_json(payload: dict) -> None:
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False) + "\n")
+
+
 def run_hook() -> int:
     raw = sys.stdin.read()
     if not raw.strip():
+        write_hook_json({"permission": "allow"})
         return 0
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError:
+        write_hook_json({"permission": "allow"})
         return 0
     tool_input = payload.get("tool_input") or {}
     command = tool_input.get("command") or tool_input.get("cmd") or ""
     if not isinstance(command, str) or not re.search(r"\bgit\s+(commit|push)\b", command):
+        write_hook_json({"permission": "allow"})
         return 0
     if not touches_viewer(command):
+        write_hook_json({"permission": "allow"})
         return 0
-    return report(VIEWER.read_text(encoding="utf-8"), "手元のビューア")
+    with contextlib.redirect_stdout(sys.stderr):
+        code = report(VIEWER.read_text(encoding="utf-8"), "手元のビューア")
+    if code != 0:
+        message = "チップの検査が不合格のままコミット・push しない。index.html を直してからやり直す。"
+        print(message, file=sys.stderr)
+        write_hook_json(
+            {
+                "permission": "deny",
+                "user_message": message,
+                "agent_message": message,
+            }
+        )
+        return 2
+    write_hook_json({"permission": "allow"})
+    return 0
 
 
 def report(text: str, label: str) -> int:
