@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -196,3 +196,64 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
 });
+
+// --- 2026-12-31: Copilot Studio / Power Platform / Microsoft が一意の Studio だと M365 ページが空になる ---
+// Copilot Studio と Power Platform だけが CAT_HEAD_RE に当たると、GCC・SharePoint・Cowork
+// の項目が Studio にしか出ず、M365 Copilot と M365 管理のその日が空になる。
+// 末尾の Microsoft を Copilot 側でも拾い、複合見出しにする。
+const DAY1231_MS = `## カテゴリ別まとめ
+
+### Copilot Studio / Power Platform / Microsoft
+
+- **Mac 版 Office の更新停止**（ハイライト2参照）
+- **AB-620 の範囲変更**（ハイライト4参照）
+- **Power Pages のクライアント API の GA**（ハイライト5参照）
+- [廃止] **App Builder と Vibe の退役** — App Builder エージェントと vibe.powerapps.com が本日 12/31 に退役し、未移行のアプリは以後開けなくなる。自動移行: アプリの「Migrate app」から Copilot Cowork へ移す。手動移行: Cowork か Copilot Studio のアプリ機能で作り直す。
+- [予定] **SharePoint のナレッジベースの日程と課金** — Frontier プレビュー中の SharePoint Knowledge Base が、2027年2月から3月にパブリックプレビュー、5月に GA になる。定期更新は MC が「Cowork か Autopilot で可能」としている。
+- [予定] **政府クラウドへの展開** — イベントや予定でエージェントを動かすトリガーが、2027年2月に GCC High で GA になる。モデル駆動型アプリの行の要約は、2027年1月に GCC と GCC High で GA になる。
+- [観測] **Copilot の管理者向け Learn の一括更新** — Copilot の管理者向け8ページが 12/30 00:45Z に同じコミットで更新された。
+
+### Anthropic / Claude
+
+- [予定] **claude.ai の Sonnet 4.6 は明日外れる（残り1日）** — Anthropic が 12/8 にモデル選択から Claude Sonnet 4.6 を外す。
+`;
+
+test('Copilot Studio / Power Platform / Microsoft 見出しは Studio と M365 Copilot の複合', () => {
+  assert.equal(catHeadingTarget('Copilot Studio / Power Platform / Microsoft'), '*');
+  assert.deepEqual(
+    catHeadingSlugs('Copilot Studio / Power Platform / Microsoft').sort(),
+    ['m365-copilot', 'studio'],
+  );
+  // 既存の一意見出しは壊さない
+  assert.equal(catHeadingTarget('Copilot Studio / Power Platform'), 'studio');
+  assert.equal(catHeadingTarget('Microsoft 365 Copilot'), 'm365-copilot');
+});
+
+test('複合 Studio / Microsoft 見出しの管理項目は M365 から消えず、Studio 項目は残る', () => {
+  assert.ok(has(DAY1231_MS, 'm365-admin', '政府クラウドへの展開'), 'GCC が M365 管理から消えた');
+  assert.ok(has(DAY1231_MS, 'm365-admin', 'Copilot の管理者向け Learn の一括更新'), '管理者向け Learn が M365 管理から消えた');
+  assert.ok(has(DAY1231_MS, 'm365-copilot', 'SharePoint のナレッジベースの日程と課金'), 'SharePoint KB が M365 Copilot から消えた');
+  assert.ok(has(DAY1231_MS, 'm365-copilot', 'App Builder と Vibe の退役'), 'App Builder が M365 Copilot から消えた');
+  assert.ok(has(DAY1231_MS, 'studio', 'App Builder と Vibe の退役'), 'App Builder が Studio から消えた');
+  assert.ok(has(DAY1231_MS, 'studio', 'AB-620 の範囲変更'), 'AB-620 が Studio から消えた');
+  assert.ok(has(DAY1231_MS, 'studio', 'Power Pages のクライアント API の GA'), 'Power Pages が Studio から消えた');
+  assert.ok(!has(DAY1231_MS, 'studio', '政府クラウドへの展開'), 'GCC が Studio へ独占された');
+  assert.ok(!has(DAY1231_MS, 'studio', 'Copilot の管理者向け Learn の一括更新'), '管理者向け Learn が Studio へ独占された');
+  assert.ok(!has(DAY1231_MS, 'claude', 'SharePoint のナレッジベース'), 'SharePoint KB が Claude へ漏れた');
+  assert.ok(has(DAY1231_MS, 'claude', 'claude.ai の Sonnet 4.6 は明日外れる'), 'Claude の項目が消えた');
+});
+
+test('実データ 12-31: GCC と SharePoint が M365 に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-31');
+  assert.ok(has(md, 'm365-admin', '政府クラウドへの展開'), '12-31 の m365-admin から GCC が消えた');
+  assert.ok(has(md, 'm365-admin', 'Copilot の管理者向け Learn の一括更新'), '12-31 の m365-admin から管理者向け Learn が消えた');
+  assert.ok(has(md, 'm365-copilot', 'SharePoint のナレッジベースの日程と課金'), '12-31 の m365-copilot から SharePoint KB が消えた');
+  assert.ok(has(md, 'm365-copilot', 'App Builder と Vibe の退役'), '12-31 の m365-copilot から App Builder が消えた');
+  assert.ok(has(md, 'studio', 'AB-620 の範囲変更'), '12-31 の studio から AB-620 が消えた');
+  assert.ok(has(md, 'studio', 'Power Pages のクライアント API の GA'), '12-31 の studio から Power Pages が消えた');
+  assert.ok(!has(md, 'studio', '政府クラウドへの展開'), '12-31 の GCC が Studio へ独占された');
+  assert.ok(has(md, 'claude', 'Anthropic への侵入の試み'), '12-31 の claude から侵入の試みが消えた');
+});
+
