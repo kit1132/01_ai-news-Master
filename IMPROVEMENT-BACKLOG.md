@@ -17,20 +17,21 @@
 
 ### B-104: OpenAI Blog と ChatGPT Release Notes の取得方法を一次へ戻す
 
-- 状態: 提案中 / 初出 2026-12-25 / 最終確認 2026-12-31 / 回数 7
+- 状態: 提案中 / 初出 2026-12-25 / 最終確認 2027-01-01 / 回数 8
 - 対象: `.claude/rules/sites/daily-sources.md`「OpenAI Blog / News」「ChatGPT Release Notes」
 - 変更内容: OpenAI Blog は `RSS（openai.com/news/rss.xml）→ WebFetch → WebSearch`、ChatGPT Release Notes は `WebFetch → WebSearch` にする。RSS URL の「休止中」と、備考の「openai.com/index/ 配下はオリジン403で本文が読めない」も改める。検索キーワード5本はフォールバックとして残す
 - 根拠: `openai.com` と `help.openai.com` は 2026-12-14 に復旧し、台帳は「数日続けて本文が取れるのを確かめてから戻す」としていた。12-25 の `curl` でも、RSS 200 / `text/xml` / 1,492件（最上位 12/23）、release notes 200（最上位 December 23, 2026）、`/index/` の個別記事と `/safety-alignment/` のレポートも本文を取得できた。12-25 号の音声生成と EIM-1 の完全版は、どちらも一次だけで書けている
 
 ### B-105: 注目スケジュールの引き直し元に Gemini API の料金ページと退役ページを足す
 
-- 状態: 提案中 / 初出 2026-12-31 / 最終確認 2026-12-31 / 回数 1
+- 状態: 提案中 / 初出 2026-12-31 / 最終確認 2027-01-01 / 回数 2
 - 対象: `.claude/rules/preferences/output-style.md`「注目スケジュールの引き直し（B-090採用）」の「引き直す元」
 - 変更内容: 一覧に「Gemini API の退役ページ（`aistudio.google.com/docs/deprecations`）」と「Gemini API の料金ページの、`through <日付>` / `starting <日付>` と書かれた単価（`aistudio.google.com/docs/pricing`）」の2行を足す
 - 根拠: 2026-12-31 に導入価格が終わり、1/1 から単価が2倍になる5モデル（3.8 Flash・3.6 Flash・3.8 Flash TTS・3.8 Flash-Lite TTS・Robotics ER 2 Preview。このほか Robotics ER 2 Streaming Preview にも期限の記載がある）が、12-24〜12-30 号の注目スケジュールに載っていなかった。05 の注目予定には 3.8 Flash と 3.6 Flash だけが載っていた。`daily-sources.md` は料金ページを新モデルの検出日にだけ開くとしているので、期限が近づいても引き直しで拾えない
 
 ## 既知の取得障害
 
+- → **2027-01-01: 新規の取得障害 0件・復旧 0件**（最終確認 2027-01-01）。金曜のため週次復旧チェックの対象日ではない（次回 2027-01-04）。`github.com` の releases は `curl` 403 だが WebFetch で本文を取得できた。裏取りで当てた `www.nsa.gov` / `thehackernews.com` / `thecyberexpress.com` / `itdaily.com` / `www.aol.com` / `www.wiley.law` / `jules.google` はゲートウェイ拒否だが、登録ソースではないので障害に数えない
 - → **2026-12-31: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-31）。木曜のため週次復旧チェックの対象日ではない（次回 2027-01-04）。`github.com` の releases は WebFetch で本文を取得できた。裏取りで当てた `www.sec.gov` / `www.nytimes.com` / `www.ft.com` / `www.notebookcheck.net` / `gpt-resets.com` / `discuss.ai.google.dev` などはゲートウェイ拒否だが、登録ソースではないので障害に数えない
 - → **2026-12-30: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-30）。水曜のため週次復旧チェックの対象日ではない（次回 2027-01-04）。`github.com` の releases は WebFetch で本文を取得できた。裏取りで当てた `arxiv.org` / `thehackernews.com` / `www.engadget.com` / `teslanorth.com` / `zmedia.co` はゲートウェイ拒否だが、登録ソースではないので障害に数えない
 - → **2026-12-29: 新規の取得障害 0件・復旧 0件**（最終確認 2026-12-29）。火曜のため週次復旧チェックの対象日ではない（次回 2027-01-04）。`github.com` の releases は WebFetch で本文を取得できた。Claude Desktop の端末検査・Mistral の侵入・Google の広告管理ツール・Codex のリセットの裏取りで当てた `www.bleepingcomputer.com` / `thenextweb.com` / `cybernews.com` / `qz.com` / `mistral.ai` / `arxiv.org` / `x.com` などはゲートウェイ拒否だが、登録ソースではないので障害に数えない
