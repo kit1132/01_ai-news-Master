@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -196,3 +196,67 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
 });
+
+// --- 2026-12-29: 「開発ツール / 他社モデル」は複合だが受け皿が空で、3同点の Orca が消える ---
+// 開発ツール のフォールバックで target は * になる。他社モデル はどの CAT_HEAD_RE にも
+// 当たらないので catHeadingSlugs が空。Orca 本文の Claude / Codex と合わせて 3 同点になり、
+// 全カテゴリから消える。題だけなら Orca で Cursor 一意。
+const DAY1229_TOOLS = `# AI News Daily Summary — 2026-12-29
+
+## 今日のハイライト
+
+### 2. [廃止+破壊的変更] Gemini API のエージェント設定 \`base_environment\` が 1/15 に削除される — 名前だけ置き換えると、利用者どうしのファイルが混ざる
+
+**要点**: Google が設定を削除すると告知した。
+
+## カテゴリ別まとめ
+
+### Google
+
+- **Gemini API の \`base_environment\` の削除**（ハイライト2参照）
+- [動向] **広告管理ツールの AI エージェント禁止** — Google が来年1月から禁止する。
+
+### 開発ツール / 他社モデル
+
+- [新機能] **Orca \`v1.4.325\`** — Stably AI が 12/28、ボットが作業用エージェントを立てる動きと、作業や質問の追跡を、全体でもボットごとでも切れるようにした。切ると、ボットが自分で作業してチャットで答える
+  - 課題の受け渡し: GitHub に加えて、GitLab・Linear・Jira の課題もボットに渡せる
+  - Claude のモデル: 一覧を自動で取得するので、新モデルが Orca の更新を待たずに出る
+  - 修正: アカウントを切り替えて再起動しても、Codex が前のアカウントのままになる問題が直った
+  - https://github.com/stablyai/orca/releases/tag/v1.4.325
+- [新機能] **Orca の Android 版 \`v0.0.86\`** — Stably AI が、課題をボットに渡して新しいチャットを始められる pre-release を出した。
+- [動向] **短い依頼で測る Senior SWE-bench** — 首位の Claude Fable 5 でも34.6%だった。試した Claude の3モデルは中ほどの設定で総合点が最も高い。
+`;
+
+test('「開発ツール / 他社モデル」は Cursor を受け皿にする複合見出し', () => {
+  assert.equal(catHeadingTarget('開発ツール / 他社モデル'), '*');
+  assert.deepEqual(catHeadingSlugs('開発ツール / 他社モデル'), ['cursor']);
+});
+
+test('Orca 本文の Claude+Codex は 3 同点で空（見出しが無いとき）', () => {
+  const item = `- [新機能] **Orca \`v1.4.325\`** — ボットが作業を下請けに出さない
+  - Claude のモデル: 一覧を自動で取得する
+  - 修正: Codex が前のアカウントのままになる問題が直った`;
+  assert.deepEqual(catClassifySlugs(item), []);
+});
+
+test('開発ツール / 他社モデル見出しで、3同点の Orca が Cursor から消えない', () => {
+  assert.ok(has(DAY1229_TOOLS, 'cursor', 'Orca'), '3同点の Orca が Cursor から消えた');
+  assert.ok(!has(DAY1229_TOOLS, 'claude', 'Orca `v1.4.325`'), 'Orca が Claude へ漏れた');
+  assert.ok(!has(DAY1229_TOOLS, 'openai', 'Orca'), 'Orca が OpenAI へ漏れた');
+  assert.ok(!has(DAY1229_TOOLS, 'google', 'Orca'), 'Orca が Google へ漏れた');
+  assert.ok(has(DAY1229_TOOLS, 'cursor', 'Orca の Android 版'), 'Android 版が Cursor に無い');
+  assert.ok(has(DAY1229_TOOLS, 'claude', '短い依頼で測る Senior SWE-bench'), 'SWE-bench が Claude から消えた');
+  assert.ok(!has(DAY1229_TOOLS, 'cursor', '短い依頼で測る Senior SWE-bench'), 'SWE-bench が Cursor へ漏れた');
+  assert.ok(has(DAY1229_TOOLS, 'google', '広告管理ツールの AI エージェント禁止'));
+});
+
+test('実データ 12-29: Orca v1.4.325 が Cursor に出る', { skip: !existsSync(DAILY) && '05_ai-news-daily が無い' }, () => {
+  const md = real('12-29');
+  assert.ok(has(md, 'cursor', 'Orca `v1.4.325`'), '12-29 の Orca が Cursor から消えた');
+  assert.ok(!has(md, 'claude', 'Orca `v1.4.325`'), '12-29 の Orca が Claude へ漏れた');
+  assert.ok(!has(md, 'openai', 'Orca `v1.4.325`'), '12-29 の Orca が OpenAI へ漏れた');
+  assert.ok(has(md, 'cursor', 'Orca の Android 版'), '12-29 の Android 版が Cursor に無い');
+  assert.ok(has(md, 'claude', '短い依頼で測る Senior SWE-bench'), '12-29 の SWE-bench が Claude から消えた');
+  assert.ok(!has(md, 'cursor', '短い依頼で測る Senior SWE-bench'), '12-29 の SWE-bench が Cursor へ漏れた');
+});
+
