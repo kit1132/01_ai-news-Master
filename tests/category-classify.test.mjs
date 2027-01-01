@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -195,4 +195,52 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 });
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
+});
+
+// --- 2026-12-06: Copilot / Agent 365 / ガバナンス が一意の Copilot だと管理項目が消える ---
+// Microsoft 365 Copilot と Agent 365 だけが CAT_HEAD_RE に当たると、Purview eDiscovery と
+// Studio 向け DLP が Copilot ページにしか出ず、M365 管理のその日が空になる。
+const DAY1206_GOV = `## カテゴリ別まとめ
+
+### Microsoft 365 Copilot / Agent 365 / ガバナンス
+
+- [予定] **Purview DLP を Copilot Studio のエージェントに掛ける** — 管理者は、DLP ポリシーの場所に「Agents」を選び、プロンプト・応答・ツール呼び出しとその結果に含まれる機密情報をブロックできるようになる。
+- [予定] **Roadmap 12/4 バッチの Copilot 関連** — 577548 Agent 365 Business Analytics と 567315 Cowork の Planner プラグインが Launched になった。
+- [新機能] **Cowork の Brand Kit の展開日程** — 利用者は、Cowork への指示でブランドキットを名指しすると文書やスライドを作れる。GCC・GCC High・DoD では使えない。
+- [新機能] **高等教育の学生に Study and Learn を事前選択** — 高等教育テナントの学生が Copilot Chat を開くと Study and Learn が既定になる。管理者は M365 管理センターの Education settings で止められる。
+- [予定] **eDiscovery で利用者所有の SharePoint Embedded コンテナーを対象に** — 管理者は、Purview eDiscovery のケース・検索・保留で利用者所有の SharePoint Embedded コンテナーを選べるようになる。
+
+### Anthropic / Claude
+
+- [新機能] **Claude Code 2.1.337 の追加点** — auto mode の審査失敗で claude -p が終了コード1になる。
+`;
+
+test('Copilot / Agent 365 / ガバナンス見出しは Copilot と M365 管理の複合', () => {
+  assert.equal(catHeadingTarget('Microsoft 365 Copilot / Agent 365 / ガバナンス'), '*');
+  assert.deepEqual(
+    catHeadingSlugs('Microsoft 365 Copilot / Agent 365 / ガバナンス').sort(),
+    ['m365-admin', 'm365-copilot'],
+  );
+  // 2語の別名は管理のまま。複合にしない
+  assert.equal(catHeadingTarget('Microsoft 365 Copilot / ガバナンス'), 'm365-admin');
+  assert.deepEqual(catHeadingSlugs('Microsoft 365 Copilot / ガバナンス'), ['m365-admin']);
+});
+
+test('ガバナンス見出しの管理項目は M365 管理から消えず、Agent 365 / Cowork は Copilot に残る', () => {
+  assert.ok(has(DAY1206_GOV, 'm365-admin', 'eDiscovery で利用者所有の SharePoint Embedded コンテナーを対象に'), 'eDiscovery が M365 管理から消えた');
+  assert.ok(has(DAY1206_GOV, 'm365-admin', 'Purview DLP を Copilot Studio のエージェントに掛ける'), 'Purview DLP が M365 管理から消えた');
+  assert.ok(has(DAY1206_GOV, 'm365-copilot', 'Roadmap 12/4 バッチの Copilot 関連'), 'Agent 365 Roadmap が M365 Copilot から消えた');
+  assert.ok(has(DAY1206_GOV, 'm365-copilot', 'Cowork の Brand Kit の展開日程'), 'Cowork Brand Kit が M365 Copilot から消えた');
+  assert.ok(!has(DAY1206_GOV, 'm365-copilot', 'eDiscovery で利用者所有の SharePoint Embedded コンテナーを対象に'), 'eDiscovery が Copilot へ漏れた');
+  assert.ok(!has(DAY1206_GOV, 'claude', 'eDiscovery で利用者所有の SharePoint Embedded コンテナーを対象に'), 'eDiscovery が Claude へ漏れた');
+});
+
+test('実データ 12-06: Purview 管理項目が M365 管理に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-06');
+  assert.ok(has(md, 'm365-admin', 'eDiscovery で利用者所有の SharePoint Embedded コンテナーを対象に'), '12-06 の m365-admin から eDiscovery が消えた');
+  assert.ok(has(md, 'm365-admin', 'Purview DLP を Copilot Studio のエージェントに掛ける'), '12-06 の m365-admin から Purview DLP が消えた');
+  assert.ok(has(md, 'm365-copilot', 'Cowork の Brand Kit の展開日程'), '12-06 の m365-copilot から Cowork Brand Kit が消えた');
+  assert.ok(!has(md, 'm365-copilot', 'eDiscovery で利用者所有の SharePoint Embedded コンテナーを対象に'), '12-06 の eDiscovery が Copilot へ漏れた');
 });
