@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -195,4 +195,42 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 });
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
+});
+
+// --- 2026-12-03: AWS re:Invent / Amazon が見出し未登録で全日消える ---
+const DAY1203_AWS = `# AI News Daily Summary — 2026-12-03
+
+## カテゴリ別まとめ
+
+### AWS re:Invent / Amazon
+
+- [新機能] **Amazon Ergo のオープンウェイト** — Amazon が 1.1T パラメーターのコーディングエージェント向けモデル Ergo の重みを Hugging Face（\`Amazon-FMR/Ergo\`）で公開した。
+- [新機能] **Trainium3SR** — Amazon が推論専用システムを限定プレビューで公開した。
+- [新機能] **Continuum for agents** — AWS が、AWS・Azure・Google Cloud のエージェントを自動で洗い出すサービスを招待制プレビューで発表した。
+- [新機能] **AWS Ops Agent のコード変更リスク分析** — AWS が 12/2 に一般提供にした。
+
+### Anthropic / Claude
+
+- [新機能] **Apple Watch の Claude** — Anthropic が 12/1、Apple Watch から Claude と音声で会話できるようにした。
+`;
+
+test('AWS re:Invent / Amazon 見出しは市場へ戻し、語のある項目は製品カテゴリへ出す', () => {
+  assert.equal(catHeadingTarget('AWS re:Invent / Amazon'), '*');
+  assert.deepEqual(catHeadingSlugs('AWS re:Invent / Amazon'), ['market']);
+  assert.ok(has(DAY1203_AWS, 'open-weight', 'Amazon Ergo のオープンウェイト'), 'Ergo がオープンウェイトから消えている');
+  assert.ok(has(DAY1203_AWS, 'google', 'Continuum for agents'), 'Continuum が Gemini / Google から消えている');
+  assert.ok(has(DAY1203_AWS, 'market', 'Trainium3SR'), '語の無い Trainium が市場・企業から消えている');
+  assert.ok(has(DAY1203_AWS, 'market', 'AWS Ops Agent'), '語の無い Ops Agent が市場・企業から消えている');
+  assert.ok(!has(DAY1203_AWS, 'claude', 'Trainium3SR'), '語の無い AWS 項目が Claude へ漏れた');
+  assert.ok(!has(DAY1203_AWS, 'cursor', 'Trainium3SR'), '語の無い AWS 項目が Cursor へ漏れた');
+});
+
+test('実データ 12-03: AWS re:Invent / Amazon の項目がカテゴリから消えない', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-03');
+  assert.ok(has(md, 'open-weight', 'Amazon Ergo のオープンウェイト'), '12-03 の open-weight から Ergo が消えた');
+  assert.ok(has(md, 'google', 'Continuum for agents'), '12-03 の google から Continuum が消えた');
+  assert.ok(has(md, 'market', 'Trainium3SR'), '12-03 の market から Trainium が消えた');
+  assert.ok(has(md, 'market', 'AWS Ops Agent'), '12-03 の market から Ops Agent が消えた');
 });
