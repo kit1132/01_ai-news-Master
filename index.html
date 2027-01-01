@@ -1464,6 +1464,9 @@
       for (const [slug, re] of CAT_HEAD_RE) {
         if (re.test(n) && !hits.includes(slug)) hits.push(slug);
       }
+      // Cowork だけが CAT_HEAD_RE に当たると一意の m365-copilot になり、
+      // Copilot Studio の突合や GCC の管理項目がキーワード振り分けに進まない。
+      if (/Microsoft\s*\/\s*Copilot\s*\/\s*Cowork/.test(n)) return '*';
       if (hits.length === 1) return hits[0];
       if (hits.length > 1) return '*';
       if (/開発ツール|コーディングエージェント|Microsoft（その他）|Microsoft \(その他\)|セキュリティ/.test(h)) return '*';
@@ -1524,6 +1527,9 @@
     const CAT_MIXED_HEAD_SLUGS = {
       'Microsoft（その他）': ['m365-copilot', 'm365-admin'],
       'Microsoft (その他)': ['m365-copilot', 'm365-admin'],
+      // Cowork 見出しは CAT_HEAD_RE が一意の m365-copilot になる。GCC の
+      // 3カテゴリ同点を管理側へ戻すため、見出しカテゴリに管理を足す。
+      'Microsoft / Copilot / Cowork': ['m365-copilot', 'm365-admin'],
     };
     function catHeadingSlugs(h) {
       const raw = String(h || '').replace(/\s+/g, ' ').trim();
