@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -195,4 +195,56 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 });
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
+});
+
+// --- 2026-12-20: Microsoft / GitHub / Copilot Studio が一意の Studio だと M365 ページが空になる ---
+// Copilot Studio だけが CAT_HEAD_RE に当たると、語の無い Edge 同期・タブ別会話が
+// Studio にしか出ず、M365 Copilot のその日が空になる。Microsoft / GitHub の
+// 複合判定を一意ヒットより先に行い、見出しカテゴリへ戻す。
+const DAY1220_MS = `## カテゴリ別まとめ
+
+### Microsoft / GitHub / Copilot Studio
+
+- **CMR のアプリ起動と Power Apps Premium の自動割り当て**（ハイライト3参照）
+- [予定] **Copilot デスクトップアプリと Edge の同期の延期** — Microsoft が Copilot デスクトップアプリと Edge のあいだでパスワード・個人情報・設定・閲覧履歴を任意で同期する機能の展開を延ばした。
+- [予定] **Edge の Copilot のタブ別会話** — Microsoft が Edge の Copilot でタブごとに会話を分ける機能を起票した。
+- [観測] **Targeted release の退役ページの改訂** — Microsoft が Targeted release を2027年1月に退役させると書いている。
+- [観測] **Microsoft Foundry のモデル退役ページ** — Azure の \`gpt-4o\` はデプロイの退役が 2027-10-01。OpenAI API の削除日とは別の日付である。
+
+### Anthropic / Claude
+
+- **Claude Code \`2.1.353\`**（ハイライト1参照）
+`;
+
+test('Microsoft / GitHub / Copilot Studio 見出しは Studio 独占にしない', () => {
+  assert.equal(catHeadingTarget('Microsoft / GitHub / Copilot Studio'), '*');
+  assert.deepEqual(
+    catHeadingSlugs('Microsoft / GitHub / Copilot Studio').sort(),
+    ['github-copilot', 'm365-admin', 'm365-copilot', 'studio'],
+  );
+  assert.equal(catHeadingTarget('Copilot Studio / Power Platform'), 'studio');
+  assert.equal(catHeadingTarget('Microsoft 365 Copilot'), 'm365-copilot');
+  assert.equal(catHeadingTarget('GitHub Copilot'), 'github-copilot');
+});
+
+test('複合 Microsoft / GitHub 見出しの語無し項目は M365 Copilot から消えない', () => {
+  assert.ok(has(DAY1220_MS, 'm365-copilot', 'Copilot デスクトップアプリと Edge の同期の延期'), 'Edge 同期が M365 Copilot から消えた');
+  assert.ok(has(DAY1220_MS, 'm365-copilot', 'Edge の Copilot のタブ別会話'), 'タブ別会話が M365 Copilot から消えた');
+  assert.ok(has(DAY1220_MS, 'studio', 'CMR のアプリ起動と Power Apps Premium の自動割り当て'), 'CMR が Studio から消えた');
+  assert.ok(!has(DAY1220_MS, 'm365-copilot', 'CMR のアプリ起動と Power Apps Premium の自動割り当て'), 'Power Apps の CMR が M365 Copilot へ漏れた');
+  assert.ok(has(DAY1220_MS, 'openai', 'Microsoft Foundry のモデル退役ページ'), 'Foundry が OpenAI から消えた');
+  assert.ok(!has(DAY1220_MS, 'studio', 'Microsoft Foundry のモデル退役ページ'), 'Foundry が Studio へ独占された');
+  assert.ok(!has(DAY1220_MS, 'claude', 'Copilot デスクトップアプリと Edge の同期の延期'), 'Edge 同期が Claude へ漏れた');
+  assert.ok(has(DAY1220_MS, 'claude', 'Claude Code'), 'Claude の項目が消えた');
+});
+
+test('実データ 12-20: Edge 同期が M365 Copilot に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-20');
+  assert.ok(has(md, 'm365-copilot', 'Copilot デスクトップアプリと Edge の同期の延期'), '12-20 の m365-copilot から Edge 同期が消えた');
+  assert.ok(has(md, 'm365-copilot', 'Edge の Copilot のタブ別会話'), '12-20 の m365-copilot からタブ別会話が消えた');
+  assert.ok(has(md, 'studio', 'CMR のアプリ起動と Power Apps Premium の自動割り当て'), '12-20 の studio から CMR が消えた');
+  assert.ok(!has(md, 'm365-copilot', 'CMR のアプリ起動と Power Apps Premium の自動割り当て'), '12-20 の CMR が M365 Copilot へ漏れた');
+  assert.ok(has(md, 'claude', 'Claude Code'), '12-20 の claude から Claude Code が消えた');
 });

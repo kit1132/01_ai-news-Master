@@ -1456,6 +1456,11 @@
     function catNormHeading(h) {
       return h.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
     }
+    function isMicrosoftDumpHeading(n) {
+      // Copilot Studio だけが CAT_HEAD_RE に当たると一意の studio になり、
+      // 「Microsoft / GitHub / …」の複合見出しがキーワード振り分けに進まない。
+      return /Microsoft\s*\/\s*GitHub/.test(n) || /Microsoft\s*\/\s*Copilot$/.test(n);
+    }
     function catHeadingTarget(h) {
       const n = catNormHeading(h);
       if (CAT_ALIAS[n]) return CAT_ALIAS[n];
@@ -1464,10 +1469,10 @@
       for (const [slug, re] of CAT_HEAD_RE) {
         if (re.test(n) && !hits.includes(slug)) hits.push(slug);
       }
+      if (isMicrosoftDumpHeading(n)) return '*';
       if (hits.length === 1) return hits[0];
       if (hits.length > 1) return '*';
       if (/開発ツール|コーディングエージェント|Microsoft（その他）|Microsoft \(その他\)|セキュリティ/.test(h)) return '*';
-      if (/Microsoft\s*\/\s*GitHub/.test(n) || /Microsoft\s*\/\s*Copilot$/.test(n)) return '*';
       return null;
     }
     // 今日のまとめの ### は生成時の見出しのままなので、画面上だけカテゴリの表示名に寄せる。
@@ -1533,6 +1538,14 @@
       const hits = [];
       for (const [slug, re] of CAT_HEAD_RE) {
         if (re.test(n) && !hits.includes(slug)) hits.push(slug);
+      }
+      // GitHub は GitHub Copilot と連続しないと CAT_HEAD_RE に当たらない。
+      // 語の無い M365 項目を見出しカテゴリへ戻すため、Microsoft / GitHub ダンプは
+      // M365 Copilot・管理・GitHub Copilot も指す。
+      if (isMicrosoftDumpHeading(n)) {
+        for (const extra of ['github-copilot', 'm365-copilot', 'm365-admin']) {
+          if (!hits.includes(extra)) hits.push(extra);
+        }
       }
       return hits;
     }
