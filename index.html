@@ -1524,6 +1524,10 @@
     const CAT_MIXED_HEAD_SLUGS = {
       'Microsoft（その他）': ['m365-copilot', 'm365-admin'],
       'Microsoft (その他)': ['m365-copilot', 'm365-admin'],
+      // 「開発ツール / オープンモデル」は 開発ツール で複合扱いになるが、
+      // オープンモデル は オープンウェイト に当たらず catHeadingSlugs が空。
+      // 語の無い DeepSeek 画像検索が全カテゴリから消える（2026-12-26）。
+      '開発ツール / オープンモデル': ['cursor', 'open-weight'],
     };
     function catHeadingSlugs(h) {
       const raw = String(h || '').replace(/\s+/g, ' ').trim();
