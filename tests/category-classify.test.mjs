@@ -196,3 +196,63 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
 });
+
+// --- 2026-12-16: Cowork の Mistral が オープンウェイト＋管理センターに同点勝ちし M365 Copilot から消える ---
+// 複合見出し Microsoft / M365 Copilot / Copilot Studio の下で、Mistral と オープンウェイトが
+// 2、管理センターと GCC が 2、Cowork が 1。headSlugs を見ない 1〜2同点は見出し外へ出す。
+const DAY1216_COWORK = `- [新機能] **Copilot Cowork に Mistral Large 4** — Microsoft が Frontier Program の組織向けに、Copilot Cowork のモデル選択へ Mistral Large 4 を加えた（12/14〜）。Cowork で初めてのオープンウェイトモデルで、有効にするとデータは Mistral に渡り、DPA・Product Terms・データ所在地・SLA・Customer Copyright Commitment がどれも適用されない。既定は無効で、Auto の選択候補にも入らない。https://learn.microsoft.com/en-us/copilot/cowork/whats-new
+  - 有効化: M365 管理センターの Copilot > Settings で「AI providers operating as independent processors」の Mistral AI に同意し、「Additional AI model choices (Frontier)」で有効にする（AI 管理者かグローバル管理者）
+  - 前提: Copilot Credits の従量課金を構成する。GCC・GCC High・DoD とソブリンクラウドでは設定項目が出ない
+  - \`cowork-models\` に「Open source and open weight models」節が新設された
+  - https://learn.microsoft.com/en-us/copilot/cowork/cowork-models`;
+const DAY1216_PURVIEW = `- [廃止] **Communication Compliance の Security Copilot 要約停止** — Microsoft が、Purview の Communication Compliance でレビュー担当者が Security Copilot のコンテキスト要約を作れないようにした（MC1593030・12/15 公開）。`;
+const DAY1216_POWERAPPS = `- [破壊的変更] **XSLT 廃止で Power Apps の旧画面が崩れる** — Microsoft が、主要ブラウザーが XSLT を外したため Power Apps の旧 Advanced Find・レポートビューアーなどが空白や崩れた表示になると告知した（MC1592704・12/15）。`;
+const DAY1216 = `# AI News Daily Summary — 2026-12-16
+
+## 今日のハイライト
+
+### 1. [廃止] Claude Science の単体アプリが本日 12/16 に終わる — 作業は自分で移す
+
+**要点**: 終了する。
+
+## カテゴリ別まとめ
+
+### Microsoft / M365 Copilot / Copilot Studio
+
+${DAY1216_COWORK}
+
+${DAY1216_PURVIEW}
+
+${DAY1216_POWERAPPS}
+
+### Anthropic / Claude
+
+- [新機能] **Claude Desktop の SSH セッション GA** — Anthropic が Claude Desktop の SSH セッションを GA にした。
+`;
+
+test('Cowork の Mistral は本文だけでは オープンウェイトと M365 管理の同点', () => {
+  assert.deepEqual(catClassifySlugs(DAY1216_COWORK).sort(), ['m365-admin', 'open-weight']);
+});
+
+test('複合見出しでは Cowork の Mistral を M365 Copilot に残す', () => {
+  const head = catHeadingSlugs('Microsoft / M365 Copilot / Copilot Studio');
+  assert.deepEqual(head.sort(), ['m365-copilot', 'studio']);
+  assert.deepEqual(catClassifySlugs(DAY1216_COWORK, head), ['m365-copilot']);
+});
+
+test('複合見出しの Cowork Mistral は M365 Copilot に出して オープンウェイトへ抜かない', () => {
+  assert.ok(has(DAY1216, 'm365-copilot', 'Copilot Cowork に Mistral Large 4'), 'Cowork の Mistral が M365 Copilot から消えた');
+  assert.ok(!has(DAY1216, 'open-weight', 'Copilot Cowork に Mistral Large 4'), 'Cowork の Mistral がオープンウェイトへ漏れた');
+  assert.ok(!has(DAY1216, 'studio', 'Copilot Cowork に Mistral Large 4'), 'Cowork の Mistral が Studio へ漏れた');
+  assert.ok(has(DAY1216, 'm365-admin', 'Communication Compliance'), 'Purview の項目が M365 管理から消えた');
+  assert.ok(has(DAY1216, 'studio', 'Power Apps'), 'Power Apps の項目が Studio から消えた');
+  assert.ok(has(DAY1216, 'claude', 'SSH セッション'), 'Claude の項目が消えた');
+});
+
+test('実データ 12-16: Cowork の Mistral が M365 Copilot に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-16');
+  assert.ok(has(md, 'm365-copilot', 'Copilot Cowork に Mistral Large 4'), '12-16 の m365-copilot から Cowork の Mistral が消えた');
+  assert.ok(!has(md, 'open-weight', 'Copilot Cowork に Mistral Large 4'), '12-16 の Cowork の Mistral がオープンウェイトへ漏れた');
+});
