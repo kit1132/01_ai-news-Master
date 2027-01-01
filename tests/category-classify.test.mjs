@@ -196,3 +196,60 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
 });
+
+// --- 2026-12-19: 複合見出しで 3 同点1位が見出しを1つしか含まず、Studio が落ちる ---
+// GitHub Copilot + Copilot Chat、M365 Copilot + Cowork、URL の openai + GPT- が各2。
+// Copilot Studio は1なので、最高点∩見出しだと Studio が消える。
+const DAY1219_ASTRA = `- [新機能+料金] **GPT-6.3 Astra が M365 Copilot で選べる** — Microsoft が 12/17、対象の利用者が Cowork・Word・Excel・PowerPoint・Copilot Studio で GPT-6.3 Astra を選べるようにした。Astra の利用は席ライセンスではなく従量課金で、管理者は M365 管理センターで使える人と支出を統制する。Copilot Chat には Frontier 経由で展開する（GitHub Copilot での GA は 12/13 既報。M365 Copilot での提供は本日はじめて）
+  - Copilot Studio: Microsoft Copilot ハーネスのモデル表に GA・Available since December 16, 2026 として加わり、提供中のモデルは20から21になった
+  - Cowork: \`cowork-models\` の表にはまだ載っていない（告知済み・表未掲載）
+  - https://techcommunity.microsoft.com/t5/microsoft-copilot-blog/available-today-openai-s-gpt-6-3-astra-in-microsoft-copilot/ba-p/4583376
+  - https://learn.microsoft.com/en-us/microsoft-copilot-studio/agents-experience/authoring-agent-model-availability`;
+const DAY1219 = `# AI News Daily Summary — 2026-12-19
+
+## 今日のハイライト
+
+### 1. [破壊的変更] Claude Code の auto mode は 2027-02-16 からサーバー側の安全チェックが必須になる — 古い版では止まる
+
+**要点**: 必須になる。
+
+## カテゴリ別まとめ
+
+### Microsoft 365 Copilot / Copilot Studio
+
+${DAY1219_ASTRA}
+
+- [予定] **XSLT 廃止で動かなくなる Power Apps の旧画面** — Microsoft が、代わりの新しい画面がまだ無い機能も含め、すべての代替を 2027年5月までに出すと書いた。
+
+### Anthropic / Claude
+
+- [新機能] **Claude Enterprise のプロジェクトタグ GA** — Anthropic がプロジェクトにタグを付けられるようにした。
+`;
+
+test('Astra 本文は GitHub Copilot・M365 Copilot・OpenAI の3同点', () => {
+  assert.deepEqual(catClassifySlugs(DAY1219_ASTRA), []);
+});
+
+test('複合見出しでは Astra を Studio と M365 Copilot の両方に残す', () => {
+  const head = catHeadingSlugs('Microsoft 365 Copilot / Copilot Studio');
+  assert.deepEqual(head.sort(), ['m365-copilot', 'studio']);
+  assert.deepEqual(catClassifySlugs(DAY1219_ASTRA, head).sort(), ['m365-copilot', 'studio']);
+});
+
+test('複合見出しの Astra は Studio から消さず GitHub Copilot へ抜かない', () => {
+  assert.ok(has(DAY1219, 'studio', 'GPT-6.3 Astra が M365 Copilot で選べる'), 'Astra が Studio から消えた');
+  assert.ok(has(DAY1219, 'm365-copilot', 'GPT-6.3 Astra が M365 Copilot で選べる'), 'Astra が M365 Copilot から消えた');
+  assert.ok(!has(DAY1219, 'github-copilot', 'GPT-6.3 Astra が M365 Copilot で選べる'), 'Astra が GitHub Copilot へ漏れた');
+  assert.ok(!has(DAY1219, 'openai', 'GPT-6.3 Astra が M365 Copilot で選べる'), 'Astra が OpenAI へ漏れた');
+  assert.ok(has(DAY1219, 'studio', 'Power Apps'), 'Power Apps の項目が Studio から消えた');
+  assert.ok(has(DAY1219, 'claude', 'プロジェクトタグ'), 'Claude の項目が消えた');
+});
+
+test('実データ 12-19: GPT-6.3 Astra が Studio に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-19');
+  assert.ok(has(md, 'studio', 'GPT-6.3 Astra が M365 Copilot で選べる'), '12-19 の studio から Astra が消えた');
+  assert.ok(has(md, 'm365-copilot', 'GPT-6.3 Astra が M365 Copilot で選べる'), '12-19 の m365-copilot から Astra が消えた');
+  assert.ok(!has(md, 'github-copilot', 'GPT-6.3 Astra が M365 Copilot で選べる'), '12-19 の Astra が GitHub Copilot へ漏れた');
+});

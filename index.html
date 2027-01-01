@@ -1498,7 +1498,9 @@
       return catItemRe;
     }
     // 項目が最も多く当たったカテゴリを返す。同点は2カテゴリまで両方を返す（2026-10-20 kit 決定）。
-    // 3カテゴリ以上の同点は空。ただし見出しのカテゴリ（headSlugs）が分かれば、それと重なるものに絞る。
+    // 3カテゴリ以上の同点は空。ただし見出しのカテゴリ（headSlugs）が分かれば、見出し側で
+    // 当たったカテゴリを残す（最高点でなくても）。GitHub Copilot と GPT- URL が M365 Copilot
+    // と同点1位でも、Copilot Studio の語がある項目を Studio から落とさない。
     function catClassifySlugs(text, headSlugs = null) {
       const scores = [];
       for (const [slug, res] of catKeywordRes()) {
@@ -1509,6 +1511,8 @@
       const top = Math.max(...scores.map(([, s]) => s));
       const tied = scores.filter(([, s]) => s === top).map(([slug]) => slug);
       if (tied.length <= 2) return tied;
+      const headingHits = headSlugs ? scores.filter(([s]) => headSlugs.includes(s)).map(([s]) => s) : [];
+      if (headingHits.length && headingHits.length <= 2) return headingHits;
       const narrowed = headSlugs ? tied.filter((slug) => headSlugs.includes(slug)) : [];
       return narrowed.length && narrowed.length <= 2 ? narrowed : [];
     }
