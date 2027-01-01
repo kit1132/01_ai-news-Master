@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHeadingTarget };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -195,4 +195,72 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 });
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
+});
+
+// --- 2026-12-22: Microsoft / Copilot / GitHub がどの CAT_HEAD_RE にも当たらず消える ---
+// Copilot$ は末尾一致なので「Microsoft / Copilot / GitHub」は落ちる。GitHub も
+// GitHub Copilot と連続しない。見出しが null だと CLI・Studio・Partner Center・
+// MAI Work Flash が全カテゴリから消える。
+const DAY1222_MS = `## 今日のハイライト
+
+### 3. [仕様] Agent 365 Business Analytics を使うには Copilot ライセンス50以上の割り当てが要る — 11/18 時点の条件は「1以上」だった
+
+**要点**: Partner Center 12月と Learn の概要ページが利用条件を明記した。
+
+## カテゴリ別まとめ
+
+### Microsoft / Copilot / GitHub
+
+- [新機能] **MAI Work Flash が Copilot Chat のモデルピッカーに加わる** — Microsoft が、北米の Frontier 参加者で M365 Copilot ライセンスを持つ利用者に、自社モデル MAI Work Flash を Copilot Chat のモデルピッカーで選べるようにし始めた。
+- [新機能] **Copilot Managed Runtime のテスト用デプロイ先と承認** — CMR CLI 1.2.0 以降を使う開発者が、本番とは別の「test」デプロイ先で次の版を試し、本番へのデプロイに承認者の承認を必須にできるようになった。
+- [仕様] **Partner Center 12月の新節** — Microsoft が Partner Center 12月に新節7本を加えた（ハイライト3のほか次の2点）。
+- [予定] **Teams の Facilitator のフォローアップモードが2027年4月に延期** — Microsoft が会議チャットの Facilitator 機能のプレビューを延ばした。
+- [仕様] **Copilot Studio ガイダンスハブの改訂** — Microsoft がガイダンスハブの December 節を更新した。
+- [版更新] **Copilot CLI の pre-release** — GitHub が Copilot CLI の \`v1.0.130-0\` / \`v1.0.130-1\` を出した。
+
+### Anthropic / Claude
+
+- [仕様] **Claude の憲法 v2** — Anthropic が Claude の憲法を v2 に改めた。
+`;
+
+test('Microsoft / Copilot / GitHub 見出しは捨てない', () => {
+  assert.equal(catHeadingTarget('Microsoft / Copilot / GitHub'), '*');
+  assert.deepEqual(
+    catHeadingSlugs('Microsoft / Copilot / GitHub').sort(),
+    ['github-copilot', 'm365-admin', 'm365-copilot'],
+  );
+  assert.equal(catHeadingTarget('Microsoft / Copilot'), '*');
+  assert.equal(catHeadingTarget('GitHub Copilot'), 'github-copilot');
+  assert.equal(catHeadingTarget('Copilot Studio / Power Platform'), 'studio');
+  assert.equal(catHeadingTarget('Microsoft 365 Copilot'), 'm365-copilot');
+  assert.equal(catHeadingTarget('Anthropic / Claude'), 'claude');
+  // 一意ヒットする既存見出しは複合扱いにしない（未マージの別修正と衝突させない）
+  assert.equal(catHeadingTarget('Microsoft / Copilot / Cowork'), 'm365-copilot');
+  assert.equal(catHeadingTarget('Microsoft / GitHub / Copilot Studio'), 'studio');
+});
+
+test('複合 Microsoft / Copilot / GitHub 見出しの項目は消えない', () => {
+  assert.ok(has(DAY1222_MS, 'github-copilot', 'Copilot CLI の pre-release'), 'CLI が GitHub Copilot から消えた');
+  assert.ok(has(DAY1222_MS, 'studio', 'Copilot Studio ガイダンスハブの改訂'), 'Studio ガイダンスが Studio から消えた');
+  assert.ok(has(DAY1222_MS, 'm365-copilot', 'Copilot Managed Runtime のテスト用デプロイ先と承認'), 'CMR が M365 Copilot から消えた');
+  assert.ok(has(DAY1222_MS, 'm365-copilot', 'MAI Work Flash'), 'MAI Work Flash が M365 Copilot から消えた');
+  assert.ok(has(DAY1222_MS, 'm365-admin', 'Partner Center 12月の新節'), 'Partner Center が M365 管理から消えた');
+  assert.ok(has(DAY1222_MS, 'm365-copilot', 'Teams の Facilitator'), 'Facilitator が M365 Copilot から消えた');
+  assert.ok(!has(DAY1222_MS, 'studio', 'Partner Center 12月の新節'), 'Partner Center が Studio へ漏れた');
+  assert.ok(!has(DAY1222_MS, 'claude', 'Copilot CLI の pre-release'), 'CLI が Claude へ漏れた');
+  assert.ok(!has(DAY1222_MS, 'studio', 'Copilot CLI の pre-release'), 'CLI が Studio へ漏れた');
+  assert.ok(has(DAY1222_MS, 'claude', 'Claude の憲法 v2'), 'Claude の項目が消えた');
+});
+
+test('実データ 12-22: GitHub Copilot と Studio が空にならない', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-22');
+  assert.ok(has(md, 'github-copilot', 'Copilot CLI の pre-release'), '12-22 の github-copilot から CLI が消えた');
+  assert.ok(has(md, 'studio', 'Copilot Studio ガイダンスハブの改訂'), '12-22 の studio からガイダンスが消えた');
+  assert.ok(has(md, 'm365-copilot', 'Copilot Managed Runtime のテスト用デプロイ先と承認'), '12-22 の m365-copilot から CMR が消えた');
+  assert.ok(has(md, 'm365-copilot', 'MAI Work Flash'), '12-22 の m365-copilot から MAI Work Flash が消えた');
+  assert.ok(has(md, 'm365-admin', 'Partner Center 12月の新節'), '12-22 の m365-admin から Partner Center が消えた');
+  assert.ok(!has(md, 'studio', 'Partner Center 12月の新節'), '12-22 の Partner Center が Studio へ漏れた');
+  assert.ok(has(md, 'claude', 'Claude の憲法 v2'), '12-22 の claude から憲法 v2 が消えた');
 });
