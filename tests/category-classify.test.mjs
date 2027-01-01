@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHighlightSlugs } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catHighlightSlugs };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -196,3 +196,61 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
 });
+
+// --- 2026-12-30: 偽の配布サイトが管理の「配布」に当たり、Cursor 認証情報ハイライトが消える ---
+// 題は Claude + Cursor。本文の ChatGPT と 配布サイト が加わると 3〜4 同点で空。
+// Cursor 見出しからの参照は無いので、参照の無いハイライト経路で Cursor ページから消える。
+const HL2_1230 = `### 2. [セキュリティ] Claude Code と Cursor の認証情報を盗むマルウェアが、偽の配布サイトで広がっている — ツールの欠陥ではなく、別のソフトの入手先から感染する
+
+**要点**: Palo Alto Networks の Unit 42 が 12/28、Windows 向けマルウェア「Digger」の調査を公表した。狙いがブラウザーのパスワードだけでなく、コーディングツールのログイン情報にも広がった。
+
+**詳細**:
+- 入り口: PuTTY や FortiClient など約40製品をかたる、100以上の偽サイト。4月には、ChatGPT が案内したリンクから感染した例があった
+- 盗むもの: Claude Code の認証情報、Cursor の認証トークン
+`;
+const DAY1230_MALWARE = `# AI News Daily Summary — 2026-12-30
+
+## 今日のハイライト
+
+${HL2_1230}
+
+## カテゴリ別まとめ
+
+### Anthropic / Claude
+
+- **Claude Code の認証情報を狙うマルウェア**（ハイライト2参照）
+- [セキュリティ] **Claude Desktop の端末検査の続報** — Anthropic が項目を公表した。
+
+### 開発ツール / その他エージェント
+
+- [新機能] **Orca の Android 版** — Stably AI が pre-release を出した。
+`;
+
+test('配布サイトは管理の配布に当てない', () => {
+  assert.ok(!catClassifySlugs('偽の配布サイトでマルウェアが広がっている').includes('m365-admin'), '配布サイトを管理の配布と読んだ');
+  assert.ok(catClassifySlugs('管理者が承認済みスキルを全社に配布できる').includes('m365-admin'), '管理の配布が外れた');
+});
+
+test('HL2 本文は ChatGPT で 3 同点、題だけなら Claude と Cursor', () => {
+  assert.deepEqual(catClassifySlugs(HL2_1230), []);
+  assert.deepEqual(catHighlightSlugs(HL2_1230).sort(), ['claude', 'cursor']);
+});
+
+test('Cursor 認証情報ハイライトは Cursor ページから消えない', () => {
+  assert.ok(has(DAY1230_MALWARE, 'cursor', 'Claude Code と Cursor の認証情報'), 'Cursor ページから認証情報ハイライトが消えた');
+  assert.ok(has(DAY1230_MALWARE, 'claude', 'Claude Code と Cursor の認証情報'), 'Claude ページから認証情報ハイライトが消えた');
+  assert.ok(!has(DAY1230_MALWARE, 'm365-admin', 'Claude Code と Cursor の認証情報'), '配布サイトで M365 管理へ漏れた');
+  assert.ok(!has(DAY1230_MALWARE, 'openai', 'Claude Code と Cursor の認証情報'), '本文の ChatGPT で OpenAI へ漏れた');
+});
+
+test('実データ 12-30: Cursor に認証情報マルウェアのハイライトが出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-30');
+  assert.ok(has(md, 'cursor', 'Claude Code と Cursor の認証情報'), '12-30 の Cursor から認証情報ハイライトが消えた');
+  assert.ok(has(md, 'claude', 'Claude Code と Cursor の認証情報'), '12-30 の Claude から認証情報ハイライトが消えた');
+  assert.ok(!has(md, 'm365-admin', 'Claude Code と Cursor の認証情報'), '12-30 の認証情報ハイライトが M365 管理へ漏れた');
+  assert.ok(!has(md, 'openai', 'Claude Code と Cursor の認証情報'), '12-30 の認証情報ハイライトが OpenAI へ漏れた');
+  assert.ok(has(md, 'cursor', 'Orca の Android 版'), '12-30 の Android 版が Cursor に無い');
+});
+

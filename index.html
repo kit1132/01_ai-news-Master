@@ -1488,11 +1488,15 @@
       return name && name !== text ? name : '';
     }
     // 英字の語は単語の途中に当てない（ForCausalLM の Orca、curiosity の iOS、MiniMaxAI の xAI を拾わない）
+    // 「配布」は管理の配布であり、マルウェアの「配布サイト」には当てない（2026-12-30）
     let catItemRe = null;
     function catKeywordRes() {
       if (!catItemRe) {
         catItemRe = Object.entries(CAT_ITEM_KW).map(([slug, kws]) => [slug, kws.map((kw) => (
-          new RegExp(`${/^[A-Za-z]/.test(kw) ? '(?<![A-Za-z])' : ''}${escapeRe(kw)}`, 'i')
+          new RegExp(
+            `${/^[A-Za-z]/.test(kw) ? '(?<![A-Za-z])' : ''}${escapeRe(kw)}${kw === '配布' ? '(?!サイト)' : ''}`,
+            'i',
+          )
         ))]);
       }
       return catItemRe;
@@ -1515,6 +1519,14 @@
     function catClassifyText(text) {
       const slugs = catClassifySlugs(text);
       return slugs.length === 1 ? slugs[0] : null;
+    }
+    // 参照の無いハイライトは本文全体で振る。3同点以上で空なら題だけでもう一度
+    // （本文の ChatGPT 言及で Claude+Cursor の題が落ちないようにする）。
+    function catHighlightSlugs(block) {
+      const slugs = catClassifySlugs(block);
+      if (slugs.length) return slugs;
+      const first = String(block || '').split('\n')[0] || '';
+      return first ? catClassifySlugs(first) : [];
     }
     function catHasKeyword(text) {
       return catKeywordRes().some(([, res]) => res.some((re) => re.test(text)));
@@ -1648,7 +1660,7 @@
       }
       for (const [n, block] of Object.entries(hlMap)) {
         if (usedHl.has(n)) continue;
-        if (catClassifySlugs(block).includes(slug)) highlights.push(block);
+        if (catHighlightSlugs(block).includes(slug)) highlights.push(block);
       }
       const hl = highlights.filter((b) => !isSilenceReport(b));
       const items = chunks.filter((c) => !isSilenceReport(c));
