@@ -11,8 +11,8 @@ import { test } from 'node:test';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
-const { extractCategoryDay, catClassifySlugs, catHeadingSlugs } = Function(
-  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs };`,
+const { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catClassifyHighlight } = Function(
+  `${script}\nreturn { extractCategoryDay, catClassifySlugs, catHeadingSlugs, catClassifyHighlight };`,
 )();
 
 // 抽出結果から、項目とハイライトの見出し（太字か ### の題）を取り出す
@@ -195,4 +195,83 @@ test('Ollama はオープンウェイト（llama の部分一致に頼らない�
 });
 test('「Microsoft（その他）」見出しは M365 Copilot と M365 管理を指す', () => {
   assert.deepEqual(catHeadingSlugs('Microsoft（その他）').sort(), ['m365-admin', 'm365-copilot']);
+});
+
+// --- 2026-12-05: 参照の無い Copilot Studio 退役ハイライトが Studio から消える ---
+// 本文の Claude / Sonnet / Opus が3点、Copilot Studio が1点なので、題を見ないと Claude へ独占される。
+const DAY1205_HL2 = `### 2. [廃止] Copilot Studio の標準ハーネスで Claude Sonnet 4.6 が 2027-01-15 に退役する — 標準ハーネスで Claude を使い続けられる前提に期限がついた
+
+**要点**: Copilot Studio の標準ハーネスの退役表に Sonnet 4.6 が加わり、置き換え先は GPT-6 Luna Think deeper、退役は 2027-01-15 になった（最大30日の延長可）。
+
+**詳細**: Claude Opus 4.6・4.7・4.8 は退役表に載っていない。Microsoft Copilot ハーネスの Sonnet 4.6 は 2027-02-15 退役。
+`;
+const DAY1204_HL2 = `### 2. [廃止+仕様] Copilot Studio の GPT Chat Latest が月ごとの版になり、10月版は 12/23 に延長なしで退役する — 「常に最新の1モデル」という前提が版の切り替えに変わった
+
+**要点**: Copilot Studio の標準ハーネスの既定モデルが GPT Chat Latest (Nov 2026) になり、(Oct 2026) は 12/23 に退役する。
+
+**詳細**: OpenAI は番号つきの新モデルを出す代わりに GPT Chat Latest を継続更新しており、モデルピッカーは名前の後ろに月を表示する。
+`;
+const DAY1205_STUDIO_HL = `# AI News Daily Summary — 2026-12-05
+
+## 今日のハイライト
+
+${DAY1205_HL2}
+
+## カテゴリ別まとめ
+
+### Copilot Studio / Power Platform
+
+- [新機能] **Copilot Studio What's New の November 2026 節** — タスクエージェントが加わった。
+
+### Anthropic / Claude
+
+- [新機能] **Inference hooks の File checks** — 添付ファイルを保存前に検査できる。
+`;
+const DAY1204_STUDIO_HL = `# AI News Daily Summary — 2026-12-04
+
+## 今日のハイライト
+
+${DAY1204_HL2}
+
+## カテゴリ別まとめ
+
+### Copilot Studio / Power Platform
+
+- [新機能] **Teams の HTML ウィジェット** — エージェントの返信に対話型ビューを埋め込める。
+
+### OpenAI / Codex / ChatGPT
+
+- [新機能] **Codex CLI 0.174.0** — \`codex --cloud\` でクラウドのチャットを始められる。
+`;
+
+test('Copilot Studio の題は本文のモデル名より Studio を優先する', () => {
+  assert.ok(catClassifyHighlight(DAY1205_HL2).includes('studio'), 'Sonnet 退役の題が Studio に無い');
+  assert.ok(!catClassifySlugs(DAY1205_HL2).includes('studio'), '本文だけだと Studio より Claude が勝つ前提が崩れた');
+  assert.deepEqual(catClassifyHighlight(DAY1204_HL2), ['studio']);
+  assert.ok(!catClassifyHighlight(DAY1204_HL2).includes('openai'), 'GPT Chat Latest 退役が OpenAI へ漏れた');
+});
+
+test('参照の無い Copilot Studio 退役ハイライトは Studio から消えない', () => {
+  assert.ok(has(DAY1205_STUDIO_HL, 'studio', 'Copilot Studio の標準ハーネスで Claude Sonnet 4.6'), 'Sonnet 退役が Studio から消えた');
+  assert.ok(has(DAY1205_STUDIO_HL, 'studio', 'Copilot Studio What\'s New'));
+  assert.ok(has(DAY1204_STUDIO_HL, 'studio', 'GPT Chat Latest'), 'GPT Chat Latest 退役が Studio から消えた');
+  assert.ok(!has(DAY1204_STUDIO_HL, 'openai', 'GPT Chat Latest'), 'GPT Chat Latest 退役が OpenAI へ漏れた');
+  assert.ok(has(DAY1204_STUDIO_HL, 'openai', 'Codex CLI 0.174.0'));
+});
+
+test('実データ 12-05: Copilot Studio の Sonnet 4.6 退役が Studio に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-05');
+  assert.ok(has(md, 'studio', 'Copilot Studio の標準ハーネスで Claude Sonnet 4.6'), '12-05 の studio から Sonnet 退役が消えた');
+  assert.ok(has(md, 'claude', 'claude.ai のモデル選択から Claude Sonnet 4.6'), '12-05 の claude から claude.ai の退役が消えた');
+});
+
+test('実データ 12-04: Copilot Studio の GPT Chat Latest 退役が Studio に出る', {
+  skip: !existsSync(DAILY) && '05_ai-news-daily が無い',
+}, () => {
+  const md = real('12-04');
+  assert.ok(has(md, 'studio', 'GPT Chat Latest'), '12-04 の studio から GPT Chat Latest 退役が消えた');
+  assert.ok(!has(md, 'openai', 'GPT Chat Latest'), '12-04 の OpenAI に GPT Chat Latest 退役が漏れた');
+  assert.ok(has(md, 'openai', 'Codex のモデル選択から GPT-5.6'), '12-04 の openai から Codex 退役が消えた');
 });
