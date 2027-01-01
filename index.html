@@ -1392,6 +1392,9 @@
       'Claude Code / Anthropic': 'claude', 'Anthropic / Claude Code': 'claude', 'Anthropic': 'claude',
       'Anthropic / Claude・規制': 'claude',
       'GitHub Copilot': 'github-copilot', 'GitHub Copilot CLI': 'github-copilot',
+      // 日次の「GitHub」見出しは Copilot 定点と secret scanning を置く受け皿。
+      // 別名が無いと target が null になり、ハイライトが Claude へ漏れ GitHub Copilot が空になる。
+      'GitHub': 'github-copilot',
       'Copilot Studio / Power Platform': 'studio', 'Copilot Studio': 'studio', 'Power Platform': 'studio',
       'Power Platform / ガバナンス': 'studio', 'Power Platform / ライセンス': 'studio',
       'Power Platform / Copilot Studio': 'studio',
@@ -1426,22 +1429,23 @@
     const CAT_HEAD_RE = [
       ['studio', /Copilot Studio|Power Platform|Power Apps/],
       ['github-copilot', /GitHub Copilot|Copilot CLI/],
-      ['m365-admin', /Purview|Partner Center|\bGCC\b|共有リンク|監査ログ|サブプロセッサ|M365 管理/],
-      ['m365-copilot', /Microsoft 365 Copilot|M365 Copilot|\bCowork\b|Agent 365|Microsoft 365 \/ Copilot/],
+      ['m365-admin', /Purview|Partner Center|\bGCC\b|共有リンク|監査ログ|サブプロセッサ|M365 管理|ガバナンス/],
+      ['m365-copilot', /Microsoft 365 Copilot|M365 Copilot|\bCowork\b|Agent 365|Microsoft 365 \/ Copilot|\bM365\b|\/\s*Microsoft$/],
       ['claude', /Claude|Anthropic/],
       ['openai', /OpenAI|ChatGPT|Codex/],
       ['google', /Google|Gemini|DeepMind|Antigravity/],
       ['apple', /Apple/],
       ['mcp', /\bMCP\b|エージェント標準|A2A|WebMCP/],
       ['open-weight', /オープンウェイト|ローカル LLM|Hugging Face|\bHF\b|Mistral|Qwen/],
-      ['cursor', /Cursor|Devin|Cognition|xAI|Grok|SpaceXAI|その他エージェント/],
+      ['cursor', /Cursor|Devin|Cognition|xAI|Grok|SpaceXAI|その他エージェント|その他ツール/],
       ['market', /市場|規制|政策|GTM|企業構造|企業動向|資金調達|M&A|資本|国内|IPO|地政学|業界/],
     ];
     const CAT_ITEM_KW = {
       claude: ['Claude', 'Anthropic', 'Sonnet', 'Opus', 'Haiku'],
       'github-copilot': ['GitHub Copilot', 'Copilot CLI', 'github.blog/changelog', 'Copilot Chat'],
       studio: ['Copilot Studio', 'Power Platform', 'Power Apps', 'Power Automate', 'Dataverse'],
-      'm365-copilot': ['Microsoft 365 Copilot', 'M365 Copilot', 'Cowork', 'Agent 365', 'Copilot in Word'],
+      // 「Copilot Code」だけだと GitHub の code review に当たり、Runtime の3点同点も崩れる
+      'm365-copilot': ['Microsoft 365 Copilot', 'M365 Copilot', 'Cowork', 'Agent 365', 'Copilot in Word', 'Copilot Code の'],
       'm365-admin': ['管理センター', 'Intune', '監査', '共有リンク', 'Purview', 'GCC', 'Partner Center', 'サブプロセッサ', '管理者向け', 'Global Admin', 'AI Admin', 'Jailbreak', '配布'],
       openai: ['OpenAI', 'ChatGPT', 'Codex', 'GPT-'],
       google: ['Google', 'Gemini', 'DeepMind', 'Antigravity', 'Workspace'],
@@ -1456,7 +1460,16 @@
     function catNormHeading(h) {
       return h.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
     }
+    function isMicrosoftDumpHeading(n) {
+      // Copilot Studio だけが CAT_HEAD_RE に当たると一意の studio になり、
+      // 「Microsoft / GitHub / …」の複合見出しがキーワード振り分けに進まない。
+      // Copilot$ だと「Microsoft / Copilot / GitHub」は GitHub が末尾のため落ちる。
+      // Copilot Studio は別語なので、Copilot の直後が区切りか末尾のときだけダンプとみなす。
+      return /Microsoft\s*\/\s*GitHub/.test(n) || /Microsoft\s*\/\s*Copilot(?:\s*\/|$)/.test(n);
+    }
     function catHeadingTarget(h) {
+      const raw = String(h || '').replace(/\s+/g, ' ').trim();
+      if (CAT_MIXED_HEAD_SLUGS[raw]) return '*';
       const n = catNormHeading(h);
       if (CAT_ALIAS[n]) return CAT_ALIAS[n];
       if (/^(その他|継続ウォッチ|ウォッチ|Meta)$/.test(n)) return null;
@@ -1464,10 +1477,17 @@
       for (const [slug, re] of CAT_HEAD_RE) {
         if (re.test(n) && !hits.includes(slug)) hits.push(slug);
       }
+      if (isMicrosoftDumpHeading(n)) return '*';
+      // Cowork だけが CAT_HEAD_RE に当たると一意の m365-copilot になり、
+      // Copilot Studio の突合や GCC の管理項目がキーワード振り分けに進まない。
+      if (/Microsoft\s*\/\s*Copilot\s*\/\s*Cowork/.test(n)) return '*';
       if (hits.length === 1) return hits[0];
       if (hits.length > 1) return '*';
       if (/開発ツール|コーディングエージェント|Microsoft（その他）|Microsoft \(その他\)|セキュリティ/.test(h)) return '*';
-      if (/Microsoft\s*\/\s*GitHub/.test(n) || /Microsoft\s*\/\s*Copilot$/.test(n)) return '*';
+      if (isMicrosoftDumpHeading(n)) return '*';
+      // 「Microsoft（MAI モデル・実行基盤）」は括弧を落とすと Microsoft だけになり、
+      // CAT_HEAD_RE に当たらず全カテゴリから消える。その他以外の Microsoft 括弧見出しは M365 Copilot へ。
+      if (n === 'Microsoft') return 'm365-copilot';
       return null;
     }
     // 今日のまとめの ### は生成時の見出しのままなので、画面上だけカテゴリの表示名に寄せる。
@@ -1488,17 +1508,27 @@
       return name && name !== text ? name : '';
     }
     // 英字の語は単語の途中に当てない（ForCausalLM の Orca、curiosity の iOS、MiniMaxAI の xAI を拾わない）
+    // Sonnet / Opus / Haiku は「Claude Haiku 5.5」のように Claude の直後へ重ねない
+    // （比較対象の1言及で Claude が2点になり、別製品の項目が一意で Claude へ漏れる）
+    // 「配布」は管理の配布であり、マルウェアの「配布サイト」には当てない
     let catItemRe = null;
     function catKeywordRes() {
       if (!catItemRe) {
-        catItemRe = Object.entries(CAT_ITEM_KW).map(([slug, kws]) => [slug, kws.map((kw) => (
-          new RegExp(`${/^[A-Za-z]/.test(kw) ? '(?<![A-Za-z])' : ''}${escapeRe(kw)}`, 'i')
-        ))]);
+        catItemRe = Object.entries(CAT_ITEM_KW).map(([slug, kws]) => [slug, kws.map((kw) => {
+          const latin = /^[A-Za-z]/.test(kw);
+          const afterClaude = /^(?:Sonnet|Opus|Haiku)$/.test(kw);
+          return new RegExp(
+            `${afterClaude ? '(?<!Claude )' : ''}${latin ? '(?<![A-Za-z])' : ''}${escapeRe(kw)}${kw === '配布' ? '(?!サイト)' : ''}`,
+            'i',
+          );
+        })]);
       }
       return catItemRe;
     }
     // 項目が最も多く当たったカテゴリを返す。同点は2カテゴリまで両方を返す（2026-10-20 kit 決定）。
-    // 3カテゴリ以上の同点は空。ただし見出しのカテゴリ（headSlugs）が分かれば、それと重なるものに絞る。
+    // 3カテゴリ以上の同点は空。ただし見出しのカテゴリ（headSlugs）が分かれば、見出し側で
+    // 当たったカテゴリを残す（最高点でなくても）。
+    // 1〜2カテゴリの勝ちが見出しの外だけなら、見出し側で当たったカテゴリを残す。
     function catClassifySlugs(text, headSlugs = null) {
       const scores = [];
       for (const [slug, res] of catKeywordRes()) {
@@ -1508,7 +1538,13 @@
       if (!scores.length) return [];
       const top = Math.max(...scores.map(([, s]) => s));
       const tied = scores.filter(([, s]) => s === top).map(([slug]) => slug);
-      if (tied.length <= 2) return tied;
+      if (tied.length <= 2) {
+        if (!headSlugs || !headSlugs.length || tied.some((s) => headSlugs.includes(s))) return tied;
+        const scoredHead = scores.filter(([s]) => headSlugs.includes(s)).map(([s]) => s);
+        return scoredHead.length && scoredHead.length <= 2 ? scoredHead : tied;
+      }
+      const headingHits = headSlugs ? scores.filter(([s]) => headSlugs.includes(s)).map(([s]) => s) : [];
+      if (headingHits.length && headingHits.length <= 2) return headingHits;
       const narrowed = headSlugs ? tied.filter((slug) => headSlugs.includes(slug)) : [];
       return narrowed.length && narrowed.length <= 2 ? narrowed : [];
     }
@@ -1516,23 +1552,90 @@
       const slugs = catClassifySlugs(text);
       return slugs.length === 1 ? slugs[0] : null;
     }
+    // 子行の必要環境・比較対象が 3 カテゴリ超の同点だと空になり、複合見出しから消える。
+    // そのときだけ先頭行（タグ＋太字の題＋要約）でやり直す。
+    function catItemLead(item) {
+      return String(item || '').split('\n')[0].trim();
+    }
+    function catClassifyItem(text, headSlugs = null) {
+      const slugs = catClassifySlugs(text, headSlugs);
+      if (slugs.length) return slugs;
+      return catClassifySlugs(catItemLead(text), headSlugs);
+    }
+    // 参照の無いハイライトは本文のモデル名（Sonnet / GPT- など）が製品名より多く当たる。
+    // 題が CAT_HEAD_RE の製品を1〜2個指していれば、本文の勝ちで消さずその製品へ出す。
+    // 題が決まらず本文が3同点以上で空なら、題だけでもう一度振る。
+    function catHighlightTitleSlugs(block) {
+      const title = String(block || '').split('\n')[0];
+      const hits = [];
+      for (const [slug, re] of CAT_HEAD_RE) {
+        if (re.test(title) && !hits.includes(slug)) hits.push(slug);
+      }
+      return hits;
+    }
+    function catClassifyHighlight(block) {
+      const titleSlugs = catHighlightTitleSlugs(block);
+      if (titleSlugs.length === 1 || titleSlugs.length === 2) return titleSlugs;
+      const slugs = catClassifySlugs(block, titleSlugs.length ? titleSlugs : null);
+      if (slugs.length) return slugs;
+      const first = String(block || '').split('\n')[0] || '';
+      return first ? catClassifySlugs(first) : [];
+    }
+    function catHighlightSlugs(block) {
+      return catClassifyHighlight(block);
+    }
     function catHasKeyword(text) {
       return catKeywordRes().some(([, res]) => res.some((re) => re.test(text)));
+    }
+    function catHasSlugKeyword(text, slug) {
+      const pair = catKeywordRes().find(([s]) => s === slug);
+      return !!(pair && pair[1].some((re) => re.test(text)));
     }
     // 複数カテゴリにまたがる見出しが指すカテゴリの一覧。
     // 「Microsoft（その他）」は正規化で（その他）が落ちて何も指さなくなるので、画面の表示名（CAT_DISPLAY_MIXED）と同じ2カテゴリを返す
     const CAT_MIXED_HEAD_SLUGS = {
       'Microsoft（その他）': ['m365-copilot', 'm365-admin'],
       'Microsoft (その他)': ['m365-copilot', 'm365-admin'],
+      // Studio 見出しに管理・ライセンスが同居する。一意の studio だと Purview / Partner Center が管理ページから消える
+      'Copilot Studio / Power Platform / ガバナンス': ['studio', 'm365-admin'],
+      'Copilot Studio / Power Platform / ライセンス': ['studio', 'm365-admin'],
+      // 「開発ツール・エージェント」は 開発ツール で複合扱いになるが、語が無いと
+      // catHeadingSlugs が空で Cursor の受け皿にも乗らず消える
+      '開発ツール・エージェント': ['cursor'],
+      // 正規化も CAT_HEAD_RE も空なので、語の無い項目は市場へ戻す
+      'AWS re:Invent / Amazon': ['market'],
+      // Cowork 見出しは CAT_HEAD_RE が一意の m365-copilot になる。GCC の
+      // 3カテゴリ同点を管理側へ戻すため、見出しカテゴリに管理を足す。
+      'Microsoft / Copilot / Cowork': ['m365-copilot', 'm365-admin'],
+      // 「開発ツール / オープンモデル」は 開発ツール で複合扱いになるが、
+      // オープンモデル は オープンウェイト に当たらず catHeadingSlugs が空。
+      '開発ツール / オープンモデル': ['cursor', 'open-weight'],
+      // 「開発ツール / 他社モデル」は 開発ツール で複合扱いになるが、
+      // 他社モデル は CAT_HEAD_RE に当たらず catHeadingSlugs が空。
+      '開発ツール / 他社モデル': ['cursor'],
     };
     function catHeadingSlugs(h) {
       const raw = String(h || '').replace(/\s+/g, ' ').trim();
       if (CAT_MIXED_HEAD_SLUGS[raw]) return CAT_MIXED_HEAD_SLUGS[raw];
       const n = catNormHeading(h);
       if (CAT_ALIAS[n]) return [CAT_ALIAS[n]];
+      if (n === 'Microsoft') return ['m365-copilot'];
       const hits = [];
       for (const [slug, re] of CAT_HEAD_RE) {
         if (re.test(n) && !hits.includes(slug)) hits.push(slug);
+      }
+      // GitHub は GitHub Copilot と連続しないと CAT_HEAD_RE に当たらない。
+      // 語の無い M365 項目を見出しカテゴリへ戻すため、Microsoft / GitHub ダンプは
+      // M365 Copilot・管理・GitHub Copilot も指す。
+      if (isMicrosoftDumpHeading(n)) {
+        for (const extra of ['github-copilot', 'm365-copilot', 'm365-admin']) {
+          if (!hits.includes(extra)) hits.push(extra);
+        }
+      }
+      // CAT_HEAD_RE に当たらない Microsoft / Copilot / GitHub ダンプは、
+      // 語の無い項目を見出しカテゴリへ戻す。
+      if (!hits.length && isMicrosoftDumpHeading(n)) {
+        return ['github-copilot', 'm365-admin', 'm365-copilot'];
       }
       return hits;
     }
@@ -1623,17 +1726,43 @@
           if (target === slug) {
             for (const item of catSplitItems(body)) pieces.push(item);
           } else if (target === '*') {
-            // 複合見出し: 項目の語で振り分ける。語が1つも無い項目は見出しのカテゴリへ戻す
+            // 複合見出し: 項目の語で振り分ける。語が1つも無い項目は見出しのカテゴリへ戻す。
+            // 見出し側にも語がある項目は、本文の比較対象が独勝しても見出し側に残す。
+            // 見出し外の1語だけが当たり、先頭行がそのカテゴリを指さないときは見出しへ戻す。
+            // 先頭行自体が見出し外を指す項目（Foundry の OpenAI など）は、そのページへ出す。
             const headSlugs = catHeadingSlugs(title);
             for (const item of catSplitItems(body)) {
-              const slugs = catHasKeyword(item) ? catClassifySlugs(item, headSlugs) : headSlugs;
+              let slugs = catHasKeyword(item) ? catClassifyItem(item, headSlugs) : headSlugs;
+              if (headSlugs.length && slugs.length && slugs.some((s) => headSlugs.includes(s))) {
+                // 見出し側と同点のモデル比較先は、先頭行もその製品を指すときだけ残す。
+                // 子行の Claude Opus 比較だけで Claude ページへ出さない。管理項目は子行の語でも残す。
+                const leadSlugs = catClassifySlugs(catItemLead(item), headSlugs);
+                const modelSlugs = ['claude', 'openai', 'google', 'apple'];
+                slugs = slugs.filter((s) => (
+                  headSlugs.includes(s) || !modelSlugs.includes(s) || leadSlugs.includes(s)
+                ));
+              } else if (headSlugs.length && slugs.length && !slugs.some((s) => headSlugs.includes(s))) {
+                const scoredHead = headSlugs.filter((s) => catHasSlugKeyword(item, s));
+                if (scoredHead.length) slugs = scoredHead;
+                else {
+                  const leadSlugs = catClassifySlugs(catItemLead(item), headSlugs);
+                  const leadOutside = leadSlugs.length && !leadSlugs.some((s) => headSlugs.includes(s));
+                  if (!leadOutside) slugs = headSlugs;
+                }
+              }
               if (slugs.includes(slug)) pieces.push(item);
             }
-          } else if (target && /その他/.test(title)) {
-            // 「その他」を含む1カテゴリ専用の見出し: 別カテゴリに一意に当たる項目は、そちらにも出す
+          } else if (target && /その他|開発ツール/.test(title)) {
+            // 「その他」「開発ツール」を含む1カテゴリ専用の見出し: 別カテゴリに
+            // 当たる項目はそちらにも出す。一意ならそのまま。見出しカテゴリとの
+            // 2点同点も出す。見出し側のカテゴリにも語が当たっている項目は出さない。
             for (const item of catSplitItems(body)) {
               const slugs = catClassifySlugs(item);
-              if (slugs.length === 1 && slugs[0] === slug) pieces.push(item);
+              if (slugs.length === 1 && slugs[0] === slug && !catHasSlugKeyword(item, target)) {
+                pieces.push(item);
+              } else if (slugs.length === 2 && slugs.includes(slug) && slugs.includes(target)) {
+                pieces.push(item);
+              }
             }
           }
           for (const p of pieces) {
@@ -1648,7 +1777,7 @@
       }
       for (const [n, block] of Object.entries(hlMap)) {
         if (usedHl.has(n)) continue;
-        if (catClassifySlugs(block).includes(slug)) highlights.push(block);
+        if (catClassifyHighlight(block).includes(slug)) highlights.push(block);
       }
       const hl = highlights.filter((b) => !isSilenceReport(b));
       const items = chunks.filter((c) => !isSilenceReport(c));
@@ -3315,9 +3444,13 @@
         if (/〜$/.test(s)) out.quals.push('以降');
         return finishSchedLabel(out, y);
       }
-      m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      // 日次の注目予定は **2027-03-01 以降** のように ISO 日付へ「以降」を付ける。
+      // 終端だけの YYYY-MM-DD だと day が空になり、週トグルから外れて閉じた「時期」へ埋まる。
+      m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(.*)$/);
       if (m) {
         out.day = schedMD(m[2], m[3]); out.year = Number(m[1]);
+        const rest = m[4].trim().replace(/^〜$/, '以降');
+        if (rest) out.quals.push(rest);
         return finishSchedLabel(out, y);
       }
       m = s.match(/^(\d{4})-(\d{1,2})\s*〜$/);
